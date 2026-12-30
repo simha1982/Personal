@@ -76,6 +76,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
+    // Google Play In-App Review API (rating card after a few solved alarms).
+    implementation("com.google.android.play:review-ktx:2.0.2")
+
     // Official Anthropic SDK, used to generate wake-up puzzles with Claude.
     implementation("com.anthropic:anthropic-java:2.75.0")
 

@@ -40,6 +40,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent { PuzzleAlarmTheme { App() } }
     }
+
+    override fun onResume() {
+        super.onResume()
+        ReviewPrompt.maybeAsk(this)
+    }
 }
 
 @Composable

@@ -217,6 +217,10 @@ fun SettingsScreen(onBack: () -> Unit) {
             HorizontalDivider()
             Section("Permissions")
             PermissionRows()
+
+            HorizontalDivider()
+            Section("More apps by Ishtah")
+            MoreAppsRows()
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -267,6 +271,47 @@ private fun PermissionRows() {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** Other Ishtah apps. The card game (rated for adults) and the kids' games are left out. */
+private val MORE_APPS = listOf(
+    Triple("com.pathpulse.app", "PathPulse: Career Test", "Free career test for Class 9 to 12, with courses and colleges."),
+    Triple("com.quantumshield.guard", "QuantumShield Guard", "Check messages, links and QR codes for scams."),
+    Triple("com.quantumshield.kavach", "Kavach by QuantumShield", "Check messages, links and UPI QR codes for scams."),
+)
+
+private const val DEVELOPER_PAGE = "https://play.google.com/store/apps/developer?id=Ishtah+Software+Solutions"
+
+/** Opens the Play Store app on a listing, or the web page if there is no Play Store. */
+private fun openPlayListing(context: android.content.Context, pkg: String) {
+    val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(market)
+    } catch (_: android.content.ActivityNotFoundException) {
+        openWeb(context, "https://play.google.com/store/apps/details?id=$pkg")
+    }
+}
+
+private fun openWeb(context: android.content.Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: android.content.ActivityNotFoundException) {
+        android.widget.Toast.makeText(context, "No app can open $url", android.widget.Toast.LENGTH_SHORT).show()
+    }
+}
+
+@Composable
+private fun MoreAppsRows() {
+    val context = LocalContext.current
+    MORE_APPS.forEach { (pkg, name, blurb) ->
+        Card(onClick = { openPlayListing(context, pkg) }, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text(name, style = MaterialTheme.typography.titleSmall)
+                Text(blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    TextButton(onClick = { openWeb(context, DEVELOPER_PAGE) }) { Text("See all on Google Play") }
 }
 
 @Composable

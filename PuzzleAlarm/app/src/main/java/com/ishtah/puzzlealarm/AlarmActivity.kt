@@ -53,6 +53,8 @@ class AlarmActivity : ComponentActivity() {
                         finish()
                     },
                     onDismiss = {
+                        // The settings screen's test alarm uses id 0 and is not counted.
+                        if ((state?.alarmId ?: 0) != 0) ReviewPrompt.recordSolvedAlarm(this)
                         AlarmService.dismiss(this)
                         finish()
                     },
