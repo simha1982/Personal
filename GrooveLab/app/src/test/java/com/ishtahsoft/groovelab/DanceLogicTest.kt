@@ -155,3 +155,22 @@ class SongLogicTest {
         }
     }
 }
+
+class TopSongsTest {
+    @Test fun dropsExplicitAndRudeTitles() {
+        val json = """{"feed":{"results":[
+            {"name":"Happy Dance","artistName":"A"},
+            {"name":"Bad Song","artistName":"B","contentAdvisoryRating":"Explicit"},
+            {"name":"Daru Party","artistName":"C"},
+            {"name":"Happy Dance","artistName":"A"},
+            {"name":"Sunshine","artistName":"D"}]}}"""
+        val songs = com.ishtahsoft.groovelab.data.TopSongs.parse(json)
+        assertEquals(listOf("Happy Dance", "Sunshine"), songs.map { it.name })
+    }
+
+    @Test fun countryCodes() {
+        assertEquals("in", com.ishtahsoft.groovelab.data.TopSongs.code("India"))
+        assertEquals("gb", com.ishtahsoft.groovelab.data.TopSongs.code("United Kingdom"))
+        assertEquals("us", com.ishtahsoft.groovelab.data.TopSongs.code("Other"))
+    }
+}

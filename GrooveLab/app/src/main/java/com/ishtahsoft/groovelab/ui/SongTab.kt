@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +49,9 @@ import com.ishtahsoft.groovelab.coach.Teacher
 import com.ishtahsoft.groovelab.dance.DanceStyle
 import com.ishtahsoft.groovelab.dance.Move
 import com.ishtahsoft.groovelab.dance.poseAt
+import com.ishtahsoft.groovelab.data.ChartSong
 import com.ishtahsoft.groovelab.data.Progress
+import com.ishtahsoft.groovelab.data.TopSongs
 import com.ishtahsoft.groovelab.data.Usage
 import com.ishtahsoft.groovelab.data.levelFor
 import com.ishtahsoft.groovelab.data.stylesFor
@@ -64,6 +67,9 @@ class SongState {
     var style by mutableStateOf<DanceStyle?>(null)
     var busy by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
+    var chart by mutableStateOf<List<ChartSong>?>(null)
+    var chartCountry by mutableStateOf("")
+    var looking by mutableStateOf<ChartSong?>(null)
 }
 
 /**
@@ -84,6 +90,12 @@ fun SongTab(
     val styles = remember(progress.country) { stylesFor(progress.country) }
     val style = state.style ?: styles.first()
     val beat = rememberPreviewBeat(100)
+    LaunchedEffect(progress.country) {
+        if (state.chartCountry != progress.country || state.chart == null) {
+            state.chart = TopSongs.load(context, progress.country)
+            state.chartCountry = progress.country
+        }
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -138,6 +150,38 @@ fun SongTab(
             }
         }
         state.error?.let { Text(it, color = Pink, modifier = Modifier.padding(top = 8.dp)) }
+
+        val chart = state.chart.orEmpty()
+        if (info == null && chart.isNotEmpty() && !state.busy) {
+            Spacer(Modifier.height(16.dp))
+            val place = if (progress.country.isBlank() || progress.country == "Other") "the charts" else progress.country
+            Text("🔥 Popular in $place now", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("Tap a song you have saved on your phone, then pick it.", fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.65f))
+            chart.forEachIndexed { i, song ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
+                        .background(if (state.looking == song) Card.copy(alpha = 1f) else Night.copy(alpha = 0.5f))
+                        .clickable {
+                            state.looking = song
+                            Usage.event("chart_song_tap", mapOf("rank" to i + 1))
+                            teacher.say("Great choice! Now find ${song.name} on your phone.")
+                            picker.launch(arrayOf("audio/*"))
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("${i + 1}", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(song.name, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(song.artist, fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f), maxLines = 1)
+                    }
+                    Text("🎵", fontSize = 18.sp)
+                }
+            }
+            Text("Chart: Apple Music Top Songs. Songs marked explicit are hidden. Grown-ups, please check new songs too.",
+                fontSize = 11.sp, color = Color.White.copy(alpha = 0.45f), modifier = Modifier.padding(top = 4.dp))
+        }
 
         if (info != null && dance != null && !state.busy) {
             Spacer(Modifier.height(16.dp))

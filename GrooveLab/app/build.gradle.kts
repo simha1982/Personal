@@ -84,4 +84,5 @@ dependencies {
     implementation("com.google.mediapipe:tasks-vision:0.10.20")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
