@@ -43,7 +43,7 @@ fun OnboardingScreen(progress: Progress, onDone: () -> Unit) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         StickDancer(poseAt(Moves.get("light_bulb").frames, beat), Modifier.fillMaxWidth().height(170.dp))
-        Text("Welcome to Nritya Guru!", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("Welcome to Groove Guru!", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("I'm Guru, your dance teacher. Tell me a little about you so I can pick your dances.",
             color = Color.White.copy(alpha = 0.8f))
 

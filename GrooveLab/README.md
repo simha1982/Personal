@@ -1,4 +1,4 @@
-# Nritya Guru: AI Dance Teacher
+# Groove Guru: AI Dance Teacher
 
 Android dance-teacher app for ages 9 to 20, by Ishtah Software Solutions.
 Package `com.ishtahsoft.groovelab`. Kotlin + Jetpack Compose, minSdk 26, targetSdk 36.

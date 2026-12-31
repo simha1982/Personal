@@ -191,7 +191,7 @@ fun AboutTab(
         Spacer(Modifier.height(16.dp))
         Text("Privacy", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
-            "Nritya Guru has no ads and no accounts. Your age, gender and country, your progress and your songs " +
+            "Groove Guru has no ads and no accounts. Your age, gender and country, your progress and your songs " +
                 "stay only on this phone. The camera coach looks at your body on this phone only: no video or " +
                 "photos are recorded, saved or sent anywhere.\n\n" +
                 "To improve the app, it sends anonymous usage data to Ishtah Software Solutions' own server in " +
@@ -200,7 +200,7 @@ fun AboutTab(
                 "It is kept for 180 days, never shared or sold, and you can turn it off above.",
         )
         Spacer(Modifier.height(16.dp))
-        Text("All dance moves, routines and beats in Nritya Guru are original and made for this app.",
+        Text("All dance moves, routines and beats in Groove Guru are original and made for this app.",
             color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
         Text("Made by Ishtah Software Solutions", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
     }
