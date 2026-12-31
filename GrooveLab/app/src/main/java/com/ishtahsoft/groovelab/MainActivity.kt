@@ -40,7 +40,10 @@ import com.ishtahsoft.groovelab.coach.Teacher
 import com.ishtahsoft.groovelab.dance.Move
 import com.ishtahsoft.groovelab.dance.Routine
 import com.ishtahsoft.groovelab.dance.Step
+import com.ishtahsoft.groovelab.data.Analytics
 import com.ishtahsoft.groovelab.data.Progress
+import com.ishtahsoft.groovelab.data.Usage
+import androidx.compose.runtime.LaunchedEffect
 import com.ishtahsoft.groovelab.ui.AboutTab
 import com.ishtahsoft.groovelab.ui.DanceTab
 import com.ishtahsoft.groovelab.ui.GrooveTheme
@@ -69,6 +72,23 @@ private fun App() {
     val context = LocalContext.current
     val progress = remember { Progress(context) }
     val teacher = remember { Teacher(context).also { it.enabled = progress.voiceOn } }
+    val analytics = remember {
+        Analytics(context, appVersion = BuildConfig.VERSION_NAME).also { Usage.analytics = it; it.appOpened() }
+    }
+    var shareUsage by remember { mutableStateOf(analytics.enabled) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        var wasStopped = false
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            when (e) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> { wasStopped = true; analytics.appBackgrounded() }
+                androidx.lifecycle.Lifecycle.Event.ON_START -> if (wasStopped) { wasStopped = false; analytics.appOpened() }
+                else -> {}
+            }
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
     DisposableEffect(Unit) { onDispose { teacher.shutdown() } }
 
     var tab by remember { mutableStateOf(Tab.LEARN) }
@@ -81,9 +101,10 @@ private fun App() {
     val songState = remember { SongState() }
     fun drums(r: Routine, style: BeatSynth.Style): () -> BeatClock = { DrumClock(r.bpm, style, !progress.soundOn) }
 
+    LaunchedEffect(onboarded) { Usage.screen(if (onboarded) "Learn" else "Welcome") }
     if (!onboarded) {
         Scaffold { pad ->
-            Box(Modifier.fillMaxSize().padding(pad)) { OnboardingScreen(progress) { onboarded = true } }
+            Box(Modifier.fillMaxSize().padding(pad)) { OnboardingScreen(progress) { onboarded = true; Usage.event("onboarding_done") } }
         }
         return
     }
@@ -94,7 +115,7 @@ private fun App() {
                 NavigationBar {
                     Tab.entries.forEach { t ->
                         NavigationBarItem(
-                            selected = tab == t, onClick = { tab = t },
+                            selected = tab == t, onClick = { tab = t; Usage.screen(t.label) },
                             icon = { Icon(t.icon, null) }, label = { Text(t.label) },
                         )
                     }
@@ -108,9 +129,15 @@ private fun App() {
             when {
                 s != null -> {
                     BackHandler { session = null; version++ }
+                    LaunchedEffect(s) {
+                        Usage.screen("Dance")
+                        Usage.event("dance_start", mapOf("kind" to Usage.kind(s.routine.id), "camera" to s.camera) +
+                            (if (Usage.kind(s.routine.id) == "routine") mapOf("routine" to s.routine.id) else emptyMap()))
+                    }
                     SessionScreen(s.routine, s.camera, s.makeClock, progress, teacher) { session = null; version++ }
                 }
                 m != null -> {
+                    LaunchedEffect(m) { Usage.screen("Move"); Usage.event("move_open", mapOf("move" to m.id)) }
                     BackHandler { openMove = null }
                     MoveScreen(
                         move = m, progress = progress, teacher = teacher,
@@ -142,6 +169,8 @@ private fun App() {
                         voiceOn = voiceOn,
                         onVoiceChange = { voiceOn = it; progress.voiceOn = it; teacher.enabled = it },
                         onEditProfile = { onboarded = false },
+                        shareUsage = shareUsage,
+                        onShareUsageChange = { shareUsage = it; analytics.enabled = it },
                     )
                 }
             }

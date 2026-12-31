@@ -49,6 +49,7 @@ import com.ishtahsoft.groovelab.dance.DanceStyle
 import com.ishtahsoft.groovelab.dance.Move
 import com.ishtahsoft.groovelab.dance.poseAt
 import com.ishtahsoft.groovelab.data.Progress
+import com.ishtahsoft.groovelab.data.Usage
 import com.ishtahsoft.groovelab.data.levelFor
 import com.ishtahsoft.groovelab.data.stylesFor
 import com.ishtahsoft.groovelab.song.Choreographer
@@ -88,18 +89,20 @@ fun SongTab(
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         state.busy = true; state.error = null
+        Usage.event("song_pick")
         teacher.say("Let me listen to your song.")
         scope.launch {
             runCatching { SongAnalyzer.analyze(context, uri) }
                 .onSuccess { info ->
                     state.info = info
+                    Usage.event("song_ready", mapOf("bpm" to (info.beats.bpm.toInt() / 10 * 10)))
                     val d = Choreographer.make(info.title, info.beats, style, levelFor(progress.age))
                     teacher.say(
                         "Your song has ${d.danceBpm.toInt()} beats per minute. I made a ${style.label} dance " +
                             "with ${d.uniqueMoves.size} steps. Let's learn them one by one!",
                     )
                 }
-                .onFailure { state.error = "I couldn't read that song. Try another audio file. (${it.message})" }
+                .onFailure { Usage.event("song_failed"); state.error = "I couldn't read that song. Try another audio file. (${it.message})" }
             state.busy = false
         }
     }

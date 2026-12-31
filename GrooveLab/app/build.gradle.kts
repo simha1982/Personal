@@ -46,6 +46,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     androidResources {
         // The pose model is memory-mapped from the APK, so keep it uncompressed.

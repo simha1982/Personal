@@ -52,6 +52,7 @@ import com.ishtahsoft.groovelab.dance.Moves
 import com.ishtahsoft.groovelab.dance.Routine
 import com.ishtahsoft.groovelab.dance.Timeline
 import com.ishtahsoft.groovelab.data.Progress
+import com.ishtahsoft.groovelab.data.Usage
 import kotlin.math.floor
 
 private enum class Phase { READY, DANCING, DONE }
@@ -92,6 +93,8 @@ fun SessionScreen(
             if (beat >= timeline.totalBeats + 0.5f) {
                 engine.stop()
                 phase = Phase.DONE
+                Usage.event("dance_finish", mapOf("kind" to Usage.kind(routine.id), "camera" to useCamera))
+                if (useCamera && scorer.counted > 0) Usage.event("camera_score", mapOf("stars" to PoseCoach.stars(scorer.average)))
                 val secs = (System.currentTimeMillis() - startedAt) / 1000
                 if (useCamera && scorer.counted > 0) {
                     val stars = PoseCoach.stars(scorer.average)

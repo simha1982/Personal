@@ -41,6 +41,7 @@ import com.ishtahsoft.groovelab.dance.Routines
 import com.ishtahsoft.groovelab.dance.Timeline
 import com.ishtahsoft.groovelab.data.Progress
 import com.ishtahsoft.groovelab.data.badges
+import com.ishtahsoft.groovelab.data.Usage
 
 private fun styleFor(r: Routine) = when (r.id) {
     "desi_party", "bollywood_party", "garba_night" -> BeatSynth.Style.DHOL
@@ -71,8 +72,8 @@ fun DanceTab(progress: Progress, version: Int, onDance: (Routine, Boolean, BeatS
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onDance(Routines.dice(diceLevel), false, BeatSynth.Style.POP) }) { Text("Roll & dance") }
-                OutlinedButton(onClick = { onDance(Routines.dice(diceLevel), true, BeatSynth.Style.POP) }) { Text("With camera") }
+                Button(onClick = { Usage.event("dice_roll", mapOf("level" to diceLevel.name)); onDance(Routines.dice(diceLevel), false, BeatSynth.Style.POP) }) { Text("Roll & dance") }
+                OutlinedButton(onClick = { Usage.event("dice_roll", mapOf("level" to diceLevel.name)); onDance(Routines.dice(diceLevel), true, BeatSynth.Style.POP) }) { Text("With camera") }
             }
         }
 
@@ -164,6 +165,8 @@ fun AboutTab(
     voiceOn: Boolean,
     onVoiceChange: (Boolean) -> Unit,
     onEditProfile: () -> Unit,
+    shareUsage: Boolean,
+    onShareUsageChange: (Boolean) -> Unit,
 ) {
     var sound by remember { mutableStateOf(progress.soundOn) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -171,6 +174,7 @@ fun AboutTab(
         Spacer(Modifier.height(12.dp))
         SettingRow("Music", "Play the built-in beats", sound) { sound = it; progress.soundOn = it; onSoundChange(it) }
         SettingRow("Coach Groove's voice", "Spoken lessons and feedback", voiceOn, onVoiceChange)
+        SettingRow("Share anonymous usage data", "Helps us see which lessons are popular. No names or IDs.", shareUsage, onShareUsageChange)
         OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
             Text("Change age or country (${progress.age}, ${progress.country})")
         }
@@ -187,10 +191,13 @@ fun AboutTab(
         Spacer(Modifier.height(16.dp))
         Text("Privacy", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
-            "Groove Lab has no ads, no accounts and no internet access. Your age, gender and country are " +
-                "kept only on this phone to suggest dances. The camera coach looks at your body " +
-                "on this phone only: no video or photos are recorded, saved or sent anywhere. Your progress is " +
-                "stored only on this phone.",
+            "Groove Lab has no ads and no accounts. Your age, gender and country, your progress and your songs " +
+                "stay only on this phone. The camera coach looks at your body on this phone only: no video or " +
+                "photos are recorded, saved or sent anywhere.\n\n" +
+                "To improve the app, it sends anonymous usage data to Ishtah Software Solutions' own server in " +
+                "India: which screens, lessons and dances are used, the app version, Android version and " +
+                "language. It has no name, account, device ID or advertising ID, so it can't be linked to you. " +
+                "It is kept for 180 days, never shared or sold, and you can turn it off above.",
         )
         Spacer(Modifier.height(16.dp))
         Text("All dance moves, routines and beats in Groove Lab are original and made for this app.",

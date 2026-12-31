@@ -69,6 +69,7 @@ import com.ishtahsoft.groovelab.dance.Pose
 import com.ishtahsoft.groovelab.dance.poseAt
 import com.ishtahsoft.groovelab.coach.Teacher
 import com.ishtahsoft.groovelab.data.Progress
+import com.ishtahsoft.groovelab.data.Usage
 import com.ishtahsoft.groovelab.data.levelFor
 import com.ishtahsoft.groovelab.data.stylesFor
 import com.ishtahsoft.groovelab.dance.movesFor
@@ -99,7 +100,7 @@ fun LearnTab(progress: Progress, learned: Set<String>, onOpen: (Move) -> Unit) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     styles.forEachIndexed { i, st ->
                         FilterChip(
-                            selected = style == st, onClick = { style = st },
+                            selected = style == st, onClick = { style = st; Usage.event("style_select", mapOf("style" to st.name)) },
                             label = { Text("${st.emoji} ${st.label}" + if (i < 3) " ★" else "") },
                         )
                     }
@@ -206,6 +207,7 @@ fun MoveScreen(
             stop()
             teachIndex = 0
             teaching = true
+            Usage.event("lesson_start", mapOf("move" to move.id))
             coachLine = "Let's learn ${move.name}! ${move.about}"
             teacher.sayAndWait(coachLine)
             for (i in move.counts.indices) {
@@ -214,6 +216,7 @@ fun MoveScreen(
                 teacher.sayAndWait(coachLine)
                 delay(500)
             }
+            Usage.event("lesson_complete", mapOf("move" to move.id))
             coachLine = "Now let's try it slowly with the music. Copy me like a mirror!"
             teacher.sayAndWait(coachLine)
             teaching = false
@@ -282,7 +285,7 @@ fun MoveScreen(
         ) { Text(if (lesson != null) "Stop lesson" else "1. Teach me", fontSize = 18.sp) }
         Spacer(Modifier.height(8.dp))
         Button(
-            onClick = { endLesson(); if (playing) stop() else start() },
+            onClick = { endLesson(); if (playing) stop() else { start(); Usage.event("beat_practice", mapOf("move" to move.id)) } },
             modifier = Modifier.fillMaxWidth().height(56.dp),
         ) {
             if (!playing) Icon(Icons.Filled.PlayArrow, null)

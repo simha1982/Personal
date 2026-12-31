@@ -14,8 +14,10 @@ Package `com.ishtahsoft.groovelab`. Kotlin + Jetpack Compose, minSdk 26, targetS
 Also: 16 original moves in 3 levels, 5 routines, Dance Dice (random 4-move mix), streaks and badges.
 
 ## Privacy / Play Families policy
-- No ads, no accounts, no analytics. `INTERNET` permission is removed in the manifest (`tools:node="remove"`),
-  so nothing can leave the phone. Camera frames are analysed in memory only and never stored.
+- No ads, no accounts. Camera frames, songs and the profile (age, gender, country) never leave the phone.
+- Anonymous usage events go to Ishtah's own collector in the shared "Ishtah Insights" format
+  (`data/Analytics.kt`, endpoint https://apps.ishtahsoft.com/insights/api/events): `iid` is always null,
+  a fresh random session id per launch, no AAID (AD_ID permission removed) or Android ID; toggle in Safety.
 - All moves, routines and beats are original (beats are synthesised in `audio/BeatSynth.kt`).
 
 ## Code map

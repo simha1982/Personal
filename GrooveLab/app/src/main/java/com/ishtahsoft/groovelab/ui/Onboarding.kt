@@ -68,7 +68,7 @@ fun OnboardingScreen(progress: Progress, onDone: () -> Unit) {
         }
 
         Spacer(Modifier.height(12.dp))
-        Text("Your answers stay on this phone. No sign-in, no ads.", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+        Text("Your answers stay on this phone. No sign-in, no ads. The app only sends anonymous usage data, like which lessons are used (turn it off in Safety).", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
         Spacer(Modifier.height(12.dp))
         Button(
             enabled = age > 0 && country.isNotEmpty(),
