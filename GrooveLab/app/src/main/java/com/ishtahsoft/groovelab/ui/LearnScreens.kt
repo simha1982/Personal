@@ -70,6 +70,9 @@ import com.ishtahsoft.groovelab.dance.poseAt
 import com.ishtahsoft.groovelab.coach.Teacher
 import com.ishtahsoft.groovelab.data.Progress
 import com.ishtahsoft.groovelab.data.Usage
+import com.ishtahsoft.groovelab.data.Coach
+import com.ishtahsoft.groovelab.data.MoveMedia
+import androidx.compose.ui.platform.LocalContext
 import com.ishtahsoft.groovelab.data.levelFor
 import com.ishtahsoft.groovelab.data.stylesFor
 import com.ishtahsoft.groovelab.dance.movesFor
@@ -112,10 +115,10 @@ fun LearnTab(progress: Progress, learned: Set<String>, onOpen: (Move) -> Unit) {
                             .background(Cyan.copy(alpha = 0.15f)).clickable { onOpen(firstToLearn) }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("🧑‍🏫", fontSize = 26.sp)
+                        Text(Coach.persona.emoji, fontSize = 26.sp)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Guru suggests", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("${Coach.name} suggests", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text("Start with ${firstToLearn.name}. Tap and I'll teach you!")
                         }
                     }
@@ -208,7 +211,7 @@ fun MoveScreen(
             teachIndex = 0
             teaching = true
             Usage.event("lesson_start", mapOf("move" to move.id))
-            coachLine = "Let's learn ${move.name}! ${move.about}"
+            coachLine = "${Coach.persona.greeting} Let's learn ${move.name}! ${move.about}"
             teacher.sayAndWait(coachLine)
             for (i in move.counts.indices) {
                 teachIndex = i
@@ -236,6 +239,10 @@ fun MoveScreen(
         while (playing) withFrameNanos { beat = engine.beat() }
     }
 
+    val context = LocalContext.current
+    val video = remember(move.id) { MoveMedia.find(context, move.id) }
+    var useVideo by remember { mutableStateOf(true) }
+    val idleBeat = if (video != null && useVideo && !playing) rememberPreviewBeat(video.bpm) else 0f
     val shownBeat = if (teaching) teachBeat else beat
     val pose = poseAt(move.frames, shownBeat).let { if (mirror) it.mirrored() else it }
     val countIndex = if (teaching) teachIndex
@@ -256,23 +263,38 @@ fun MoveScreen(
             Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(24.dp)).background(Card),
             contentAlignment = Alignment.TopStart,
         ) {
-            StickDancer(pose, Modifier.fillMaxSize().padding(12.dp))
+            if (video != null && useVideo) {
+                MoveVideoView(
+                    video = video, loopCounts = move.frames.size * 2,
+                    beat = { if (playing) beat else idleBeat }, bpm = if (playing) bpm else video.bpm,
+                    holdCount = if (teaching) teachIndex else null, mirror = mirror,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                StickDancer(pose, Modifier.fillMaxSize().padding(12.dp))
+            }
             if (showCount) {
                 Text("${countIndex + 1}", fontSize = 44.sp, fontWeight = FontWeight.Black, color = Gold,
                     modifier = Modifier.padding(16.dp))
             }
         }
 
+        if (video != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                FilterChip(selected = useVideo, onClick = { useVideo = true }, label = { Text("📹 Real dancer") })
+                FilterChip(selected = !useVideo, onClick = { useVideo = false }, label = { Text("Cartoon") })
+            }
+        }
         // Guru's speech bubble.
         Row(
             Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp))
                 .background(Cyan.copy(alpha = 0.15f)).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("🧑‍🏫", fontSize = 28.sp)
+            Text(Coach.persona.emoji, fontSize = 28.sp)
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("Guru", fontWeight = FontWeight.Bold, color = Cyan, fontSize = 13.sp)
+                Text(Coach.name, fontWeight = FontWeight.Bold, color = Cyan, fontSize = 13.sp)
                 Text(coachLine)
             }
         }

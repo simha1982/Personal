@@ -41,6 +41,12 @@ import com.ishtahsoft.groovelab.dance.Move
 import com.ishtahsoft.groovelab.dance.Routine
 import com.ishtahsoft.groovelab.dance.Step
 import com.ishtahsoft.groovelab.data.Analytics
+import com.ishtahsoft.groovelab.data.Coach
+import com.ishtahsoft.groovelab.data.Teachers
+import com.ishtahsoft.groovelab.ui.CameraPermissionGate
+import com.ishtahsoft.groovelab.ui.ParentGate
+import com.ishtahsoft.groovelab.ui.RecordMoveScreen
+import com.ishtahsoft.groovelab.ui.TeacherModeScreen
 import com.ishtahsoft.groovelab.data.Progress
 import com.ishtahsoft.groovelab.data.Usage
 import androidx.compose.runtime.LaunchedEffect
@@ -98,6 +104,10 @@ private fun App() {
     var learned by remember { mutableStateOf(progress.learned) }
     var voiceOn by remember { mutableStateOf(progress.voiceOn) }
     var onboarded by remember { mutableStateOf(progress.hasProfile) }
+    var teacherScreen by remember { mutableStateOf(0) }   // 0 off, 1 grown-up check, 2 list
+    var recordMove by remember { mutableStateOf<Move?>(null) }
+    remember(onboarded) { Coach.persona = Teachers.forCountry(progress.country); onboarded }
+    LaunchedEffect(onboarded) { teacher.applyLocale(Coach.persona.locale) }
     val songState = remember { SongState() }
     fun drums(r: Routine, style: BeatSynth.Style): () -> BeatClock = { DrumClock(r.bpm, style, !progress.soundOn) }
 
@@ -111,7 +121,7 @@ private fun App() {
 
     Scaffold(
         bottomBar = {
-            if (session == null && openMove == null) {
+            if (session == null && openMove == null && teacherScreen == 0) {
                 NavigationBar {
                     Tab.entries.forEach { t ->
                         NavigationBarItem(
@@ -126,7 +136,20 @@ private fun App() {
         Box(Modifier.fillMaxSize().padding(pad)) {
             val s = session
             val m = openMove
+            val rm = recordMove
             when {
+                rm != null -> {
+                    BackHandler { recordMove = null }
+                    CameraPermissionGate { RecordMoveScreen(rm) { recordMove = null; version++ } }
+                }
+                teacherScreen == 1 -> {
+                    BackHandler { teacherScreen = 0 }
+                    ParentGate(onPass = { teacherScreen = 2 }, onCancel = { teacherScreen = 0 })
+                }
+                teacherScreen == 2 -> {
+                    BackHandler { teacherScreen = 0 }
+                    TeacherModeScreen(onRecord = { recordMove = it }, onBack = { teacherScreen = 0 }, version = version)
+                }
                 s != null -> {
                     BackHandler { session = null; version++ }
                     LaunchedEffect(s) {
@@ -171,6 +194,7 @@ private fun App() {
                         onEditProfile = { onboarded = false },
                         shareUsage = shareUsage,
                         onShareUsageChange = { shareUsage = it; analytics.enabled = it },
+                        onTeacherMode = { teacherScreen = 1 },
                     )
                 }
             }

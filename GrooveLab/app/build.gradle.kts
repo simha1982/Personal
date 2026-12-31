@@ -75,6 +75,12 @@ dependencies {
     implementation("androidx.camera:camera-core:$camerax")
     implementation("androidx.camera:camera-camera2:$camerax")
     implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-video:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
+
+    // Real dancer videos (Teacher mode / bundled move videos).
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-ui:1.5.1")
     implementation("com.google.mediapipe:tasks-vision:0.10.20")
 
     testImplementation("junit:junit:4.13.2")

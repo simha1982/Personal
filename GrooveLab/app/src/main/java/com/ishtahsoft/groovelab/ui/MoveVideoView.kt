@@ -1,0 +1,81 @@
+package com.ishtahsoft.groovelab.ui
+
+import androidx.annotation.OptIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.ishtahsoft.groovelab.data.MoveVideo
+import kotlin.math.abs
+
+/**
+ * Shows the real dancer for a move.
+ * - [holdCount] set: paused on that count (used by the step-by-step lesson).
+ * - otherwise: plays in step with [beat] (counts from 0) at [bpm], looping over [loopCounts].
+ */
+@OptIn(UnstableApi::class)
+@Composable
+fun MoveVideoView(
+    video: MoveVideo,
+    loopCounts: Int,
+    beat: () -> Float,
+    bpm: Int,
+    holdCount: Int?,
+    mirror: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val player = remember(video.uri) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(video.uri))
+            volume = 0f
+            prepare()
+        }
+    }
+    DisposableEffect(player) { onDispose { player.release() } }
+    val currentBeat by rememberUpdatedState(beat)
+
+    LaunchedEffect(player, holdCount, bpm, loopCounts) {
+        if (holdCount != null) {
+            player.pause()
+            // A moment after the beat, when the dancer has arrived in the position.
+            player.seekTo(video.countMs(holdCount) + (video.beatMs * 0.15).toLong())
+            return@LaunchedEffect
+        }
+        player.playbackParameters = PlaybackParameters((bpm.toFloat() / video.bpm).coerceIn(0.25f, 4f))
+        player.play()
+        while (true) {
+            withFrameNanos { }
+            val b = currentBeat()
+            val inLoop = ((b % loopCounts) + loopCounts) % loopCounts
+            val target = video.startMs + (inLoop * video.beatMs).toLong()
+            if (abs(player.currentPosition - target) > 180) player.seekTo(target)
+            if (!player.isPlaying) player.play()
+        }
+    }
+
+    AndroidView(
+        factory = {
+            PlayerView(it).apply {
+                useController = false
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                this.player = player
+            }
+        },
+        update = { it.player = player },
+        modifier = modifier.graphicsLayer { scaleX = if (mirror) -1f else 1f },
+    )
+}

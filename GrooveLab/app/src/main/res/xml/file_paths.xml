@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Teacher-mode videos, shared only when a grown-up taps "Share filmed videos". -->
+    <files-path name="teacher" path="teacher/" />
+</paths>

@@ -22,9 +22,7 @@ class Teacher(context: Context) {
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
         if (status == TextToSpeech.SUCCESS) {
             ready = true
-            val india = Locale("en", "IN")
-            if (tts.isLanguageAvailable(india) >= TextToSpeech.LANG_AVAILABLE) tts.language = india
-            else tts.language = Locale.US
+            applyLocale(com.ishtahsoft.groovelab.data.Coach.persona.locale)
             tts.setSpeechRate(0.95f)
             tts.setPitch(1.1f)
         }
@@ -56,6 +54,12 @@ class Teacher(context: Context) {
         waiting[id] = done
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
         withTimeoutOrNull(8000L + text.length * 80L) { done.await() }
+    }
+
+    /** Use the teacher's accent if the phone has that voice, else English. */
+    fun applyLocale(locale: Locale) {
+        if (!ready) return
+        tts.language = if (tts.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) locale else Locale.US
     }
 
     fun stop() { if (ready) tts.stop() }

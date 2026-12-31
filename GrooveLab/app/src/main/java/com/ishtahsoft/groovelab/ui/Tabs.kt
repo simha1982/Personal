@@ -42,6 +42,7 @@ import com.ishtahsoft.groovelab.dance.Timeline
 import com.ishtahsoft.groovelab.data.Progress
 import com.ishtahsoft.groovelab.data.badges
 import com.ishtahsoft.groovelab.data.Usage
+import com.ishtahsoft.groovelab.data.Coach
 
 private fun styleFor(r: Routine) = when (r.id) {
     "desi_party", "bollywood_party", "garba_night" -> BeatSynth.Style.DHOL
@@ -56,7 +57,7 @@ fun DanceTab(progress: Progress, version: Int, onDance: (Routine, Boolean, BeatS
     val beat = rememberPreviewBeat(100)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Dance along", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("Turn on the camera coach and Guru will score every count.",
+        Text("Turn on the camera coach and ${Coach.name} will score every count.",
             color = Color.White.copy(alpha = 0.7f))
         Spacer(Modifier.height(12.dp))
 
@@ -167,16 +168,20 @@ fun AboutTab(
     onEditProfile: () -> Unit,
     shareUsage: Boolean,
     onShareUsageChange: (Boolean) -> Unit,
+    onTeacherMode: () -> Unit,
 ) {
     var sound by remember { mutableStateOf(progress.soundOn) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Safety & settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         SettingRow("Music", "Play the built-in beats", sound) { sound = it; progress.soundOn = it; onSoundChange(it) }
-        SettingRow("Guru's voice", "Spoken lessons and feedback", voiceOn, onVoiceChange)
+        SettingRow("${Coach.name}'s voice", "Spoken lessons and feedback", voiceOn, onVoiceChange)
         SettingRow("Share anonymous usage data", "Helps us see which lessons are popular. No names or IDs.", shareUsage, onShareUsageChange)
         OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
             Text("Change age or country (${progress.age}, ${progress.country})")
+        }
+        OutlinedButton(onClick = onTeacherMode, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            Text("📹 Teacher mode (for grown-ups): film real dance videos")
         }
         Spacer(Modifier.height(16.dp))
         Text("Dance safely", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)

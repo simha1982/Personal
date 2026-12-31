@@ -35,7 +35,7 @@ fun StickDancer(
     pose: Pose,
     modifier: Modifier = Modifier,
     body: Color = Color(0xFF4DD0E1),
-    accent: Color = Color(0xFFFF80AB),
+    accent: Color = Color(com.ishtahsoft.groovelab.data.Coach.persona.outfit),
     skin: Color = Color(0xFFFFD54F),
     showFloor: Boolean = true,
 ) {
