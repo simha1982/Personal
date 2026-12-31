@@ -116,6 +116,33 @@ if tap("Start", exact=True):
 tap("Progress", exact=True); time.sleep(1); shot("progress")
 tap("Safety", exact=True); time.sleep(1); shot("safety"); check("tabs")
 
+# Teacher mode: pass the grown-up check, film Thumka, then see the real dancer on the move screen.
+if tap("Teacher mode"):
+    time.sleep(1.5)
+    q = [n.get("text") for n in nodes() if "×" in (n.get("text") or "")]
+    m = re.search(r"(\d+) × (\d+)", q[0]) if q else None
+    if m:
+        p = find("", exact=False)  # any node; then tap the text field
+        for n in nodes():
+            if n.get("class") == "android.widget.EditText":
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+                sh("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)); time.sleep(0.5)
+                sh("shell", "input", "text", str(int(m.group(1)) * int(m.group(2)))); time.sleep(0.5)
+                break
+        sh("shell", "input", "keyevent", "111"); time.sleep(0.5)
+        tap("Continue"); time.sleep(1.5); shot("teacher-mode"); check("teacher mode")
+        if tap("Thumka", exact=True):
+            time.sleep(3); tap("Front camera"); time.sleep(3); shot("film-ready")
+            if tap("Start filming"):
+                time.sleep(5); shot("filming"); time.sleep(10)
+                shot("film-review"); check("filming")
+                if tap("Save", exact=True):
+                    time.sleep(1.5); back(); time.sleep(1)
+                    tap("Learn", exact=True); time.sleep(1)
+                    tap("Thumka", exact=True); time.sleep(4); shot("move-real-dancer")
+                    tap("1. Teach me"); time.sleep(6); shot("lesson-real-dancer"); check("real dancer")
+                    tap("Stop lesson"); back()
+
 log = sh("logcat", "-d")
 results.append("Pose model loaded: " + ("NO (" + ("missing native lib" if "dlopen failed" in log else "see logcat") + ")"
                if "Pose model failed to load" in log else "yes"))

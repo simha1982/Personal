@@ -38,7 +38,7 @@ jobs:
           arch: x86
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated -camera-back emulated
           script: python3 .github/scripts/groove_lab_emulator.py
       - name: Publish screenshots
         if: always()
