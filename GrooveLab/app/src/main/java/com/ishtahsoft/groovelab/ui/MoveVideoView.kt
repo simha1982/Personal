@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -62,8 +63,11 @@ fun MoveVideoView(
             val b = currentBeat()
             val inLoop = ((b % loopCounts) + loopCounts) % loopCounts
             val target = video.startMs + (inLoop * video.beatMs).toLong()
-            if (abs(player.currentPosition - target) > 180) player.seekTo(target)
-            if (!player.isPlaying) player.play()
+            // Only correct drift once the video is ready; seeking every frame would freeze it.
+            if (player.playbackState == Player.STATE_READY && abs(player.currentPosition - target) > 350) {
+                player.seekTo(target)
+            }
+            if (!player.playWhenReady) player.play()
         }
     }
 
