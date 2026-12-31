@@ -4,7 +4,7 @@ enum class Level(val label: String, val stars: Int) {
     BEGINNER("Beginner", 1), INTERMEDIATE("Intermediate", 2), ADVANCED("Advanced", 3)
 }
 
-/** A dance move: one keyframe per count, looped. All moves are original to Groove Lab. */
+/** A dance move: one keyframe per count, looped. All moves are original to Nritya Guru. */
 data class Move(
     val id: String,
     val name: String,

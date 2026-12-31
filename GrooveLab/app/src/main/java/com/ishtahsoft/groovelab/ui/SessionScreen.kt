@@ -58,7 +58,7 @@ import kotlin.math.floor
 private enum class Phase { READY, DANCING, DONE }
 
 /**
- * A dance-along: count-in, the beat, the on-screen dancer and, with the camera on, Coach Groove
+ * A dance-along: count-in, the beat, the on-screen dancer and, with the camera on, Guru
  * watching and giving feedback on every count.
  */
 @Composable

@@ -63,7 +63,7 @@ fun CameraPermissionGate(content: @Composable () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                "Coach Groove uses the camera to watch you dance and tell you how you're doing.\n\n" +
+                "Guru uses the camera to watch you dance and tell you how you're doing.\n\n" +
                     "Everything happens on this phone. Nothing is recorded, saved or sent anywhere.",
                 textAlign = TextAlign.Center,
             )

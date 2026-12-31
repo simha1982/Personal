@@ -115,7 +115,7 @@ fun LearnTab(progress: Progress, learned: Set<String>, onOpen: (Move) -> Unit) {
                         Text("🧑‍🏫", fontSize = 26.sp)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Coach Groove suggests", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Guru suggests", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text("Start with ${firstToLearn.name}. Tap and I'll teach you!")
                         }
                     }
@@ -183,7 +183,7 @@ fun MoveScreen(
     var mirror by remember { mutableStateOf(true) }
     var beat by remember { mutableFloatStateOf(-LEAD) }
     var playedFrom by remember { mutableStateOf(0L) }
-    // Lesson: Coach Groove explains each count while the dancer holds that position.
+    // Lesson: Guru explains each count while the dancer holds that position.
     var teaching by remember { mutableStateOf(false) }
     var teachIndex by remember { mutableIntStateOf(0) }
     var coachLine by remember { mutableStateOf("Tap \"Teach me\" and I'll show you this move step by step.") }
@@ -263,7 +263,7 @@ fun MoveScreen(
             }
         }
 
-        // Coach Groove's speech bubble.
+        // Guru's speech bubble.
         Row(
             Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp))
                 .background(Cyan.copy(alpha = 0.15f)).padding(12.dp),
@@ -272,7 +272,7 @@ fun MoveScreen(
             Text("🧑‍🏫", fontSize = 28.sp)
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("Coach Groove", fontWeight = FontWeight.Bold, color = Cyan, fontSize = 13.sp)
+                Text("Guru", fontWeight = FontWeight.Bold, color = Cyan, fontSize = 13.sp)
                 Text(coachLine)
             }
         }

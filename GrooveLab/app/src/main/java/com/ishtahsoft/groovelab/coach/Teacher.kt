@@ -11,7 +11,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Coach Groove's voice. Uses the phone's own text-to-speech engine; if no voice is installed
+ * Guru's voice. Uses the phone's own text-to-speech engine; if no voice is installed
  * the app still works and shows the same words on screen.
  */
 class Teacher(context: Context) {

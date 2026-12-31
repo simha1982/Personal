@@ -1,10 +1,10 @@
-# Groove Lab: Dance Teacher
+# Nritya Guru: AI Dance Teacher
 
 Android dance-teacher app for ages 9 to 20, by Ishtah Software Solutions.
 Package `com.ishtahsoft.groovelab`. Kotlin + Jetpack Compose, minSdk 26, targetSdk 36.
 
 ## How it teaches
-1. **Teach me:** Coach Groove (phone text-to-speech) explains each count while the animated dancer
+1. **Teach me:** Guru (phone text-to-speech) explains each count while the animated dancer
    holds that position, then runs the move slowly with the beat.
 2. **Practise with the beat:** speed slider (60 to 140 BPM), beat styles (Pop, Hip-hop, Dhol), mirror mode.
 3. **Practise with camera:** front camera + MediaPipe pose model (bundled in `assets/`, runs on the phone).
