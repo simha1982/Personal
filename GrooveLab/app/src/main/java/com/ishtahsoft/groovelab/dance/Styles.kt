@@ -5,11 +5,11 @@ import com.ishtahsoft.groovelab.audio.BeatSynth
 /** Dance styles. Indian classical and folk moves are simple beginner steps inspired by each form. */
 enum class DanceStyle(val label: String, val emoji: String, val about: String, val beat: BeatSynth.Style) {
     BOLLYWOOD("Bollywood", "🎬", "Fun film-song moves: thumkas, light bulbs and shimmies.", BeatSynth.Style.DHOL),
-    BHARATANATYAM("Bharatanatyam", "🪷", "Classical dance from Tamil Nadu. Starts from aramandi, the half-sitting position.", BeatSynth.Style.CLASSICAL),
+    BHARATANATYAM("Bharatanatyam", "🌸", "Classical dance from Tamil Nadu. Starts from aramandi, the half-sitting position.", BeatSynth.Style.CLASSICAL),
     KUCHIPUDI("Kuchipudi", "🌺", "Graceful classical dance from Andhra Pradesh, with gliding steps and soft sways.", BeatSynth.Style.CLASSICAL),
     KATHAK("Kathak", "💫", "Classical dance from North India, famous for footwork (tatkar) and spins (chakkar).", BeatSynth.Style.CLASSICAL),
     BHANGRA("Bhangra", "🥁", "High-energy folk dance from Punjab. Hands up and bounce!", BeatSynth.Style.DHOL),
-    FOLK("Garba & Folk", "🪘", "Garba, Dandiya and Kolatam: clapping and stick-tapping circle dances.", BeatSynth.Style.DHOL),
+    FOLK("Garba & Folk", "👏", "Garba, Dandiya and Kolatam: clapping and stick-tapping circle dances.", BeatSynth.Style.DHOL),
     WESTERN("Western", "🕺", "Classic steps used in pop, jazz and musical theatre.", BeatSynth.Style.POP),
     HIPHOP("Hip-hop", "🧢", "Street-dance grooves: waves, robot arms, slides and freezes.", BeatSynth.Style.HIPHOP),
     FITNESS("Dance Fitness", "💪", "Aerobic dance moves to get your heart pumping.", BeatSynth.Style.POP),
