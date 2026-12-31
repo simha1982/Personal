@@ -1,0 +1,111 @@
+"""Drive Nritya Guru (GrooveLab/) on an emulator: tap through the main flows, take screenshots,
+and fail if the app crashes. Screenshots and logcat go to shots/."""
+import os, re, subprocess, sys, time, wave, struct, math
+import xml.etree.ElementTree as ET
+
+PKG = "com.ishtahsoft.groovelab"
+APK = "GrooveLab/app/build/outputs/apk/debug/app-debug.apk"
+os.makedirs("shots", exist_ok=True)
+results = []
+
+def sh(*a, check=False):
+    r = subprocess.run(["adb", *a], capture_output=True, text=True)
+    if check and r.returncode: raise RuntimeError(r.stderr)
+    return r.stdout
+
+def shot(name):
+    with open(f"shots/{len(os.listdir('shots')):02d}-{name}.png", "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+
+def nodes():
+    sh("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+    xml = sh("shell", "cat", "/sdcard/ui.xml")
+    try: return list(ET.fromstring(xml[xml.index("<"):]).iter("node"))
+    except Exception: return []
+
+def find(text, exact=False):
+    for n in nodes():
+        t = (n.get("text") or "") + "|" + (n.get("content-desc") or "")
+        if (exact and text in t.split("|")) or (not exact and text.lower() in t.lower()):
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+            return (x1 + x2) // 2, (y1 + y2) // 2
+    return None
+
+def tap(text, exact=False, scrolls=4):
+    for i in range(scrolls + 1):
+        p = find(text, exact)
+        if p:
+            sh("shell", "input", "tap", str(p[0]), str(p[1])); time.sleep(1.2)
+            results.append(f"OK   tap '{text}'"); return True
+        sh("shell", "input", "swipe", "540", "1700", "540", "900", "300"); time.sleep(0.8)
+    results.append(f"MISS tap '{text}'"); return False
+
+def back(): sh("shell", "input", "keyevent", "4"); time.sleep(1.2)
+
+def crashed():
+    log = sh("logcat", "-d")
+    return "FATAL EXCEPTION" in log and PKG in log
+
+def check(step):
+    if crashed():
+        results.append(f"CRASH after {step}")
+        shot("crash"); finish(1)
+
+def finish(code):
+    open("shots/logcat.txt", "w").write(sh("logcat", "-d"))
+    open("shots/results.txt", "w").write("\n".join(results) + "\n")
+    print("\n".join(results))
+    sys.exit(code)
+
+# A 30 s test "song": clicks at 120 BPM.
+with wave.open("shots/test-song-120bpm.wav", "w") as w:
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050)
+    frames = bytearray()
+    for i in range(22050 * 30):
+        t = i / 22050; ph = t % 0.5
+        v = math.sin(2 * math.pi * 80 * ph) * math.exp(-ph * 30) if ph < 0.1 else 0
+        frames += struct.pack("<h", int(v * 20000))
+    w.writeframes(bytes(frames))
+sh("push", "shots/test-song-120bpm.wav", "/sdcard/Music/test-song-120bpm.wav")
+sh("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Music/test-song-120bpm.wav")
+
+sh("install", "-r", "-g", APK, check=True)
+sh("logcat", "-c")
+sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+time.sleep(6); shot("welcome"); check("launch")
+
+tap("12", exact=True); tap("Girl", exact=True); tap("India", exact=True)
+shot("welcome-filled"); tap("Let's dance!"); time.sleep(2)
+shot("learn-bollywood"); check("onboarding")
+
+tap("Kuchipudi"); time.sleep(1); shot("learn-kuchipudi")
+tap("Bollywood"); time.sleep(1)
+tap("Thumka", exact=True); time.sleep(2); shot("move-thumka"); check("open move")
+tap("1. Teach me"); time.sleep(6); shot("lesson-count"); check("lesson")
+tap("Stop lesson")
+tap("2. Practise with the beat"); time.sleep(4); shot("practise-beat"); check("beat")
+tap("Stop", exact=True)
+tap("3. Practise with camera"); time.sleep(4); shot("camera-ready")
+tap("Start", exact=True); time.sleep(8); shot("camera-dancing"); check("camera session")
+time.sleep(10); shot("camera-later"); check("camera session 2")
+back(); back(); time.sleep(1)
+
+tap("My Song", exact=True); time.sleep(2); shot("my-song"); check("song tab")
+if tap("Pick a song"):
+    time.sleep(3); shot("picker")
+    if tap("test-song-120bpm"):
+        time.sleep(12); shot("song-analysed"); check("song analysis")
+        if tap("Dance with camera coach"):
+            time.sleep(2); tap("Start", exact=True); time.sleep(8); shot("song-dancing"); check("song dance")
+            back(); time.sleep(1)
+
+tap("Dance", exact=True); time.sleep(2); shot("dance-tab")
+tap("Dance", exact=True)  # first routine's Dance button (the tab label is now selected)
+time.sleep(2); shot("routine-ready")
+if tap("Start", exact=True):
+    time.sleep(8); shot("routine-dancing"); check("routine")
+    back()
+tap("Progress", exact=True); time.sleep(1); shot("progress")
+tap("Safety", exact=True); time.sleep(1); shot("safety"); check("tabs")
+
+finish(0)

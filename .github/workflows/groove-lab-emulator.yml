@@ -1,0 +1,50 @@
+name: Groove Lab emulator test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/groove-lab-emulator.yml"
+      - ".github/scripts/groove_lab_emulator.py"
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        working-directory: GrooveLab
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on Android 14 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated -camera-back none
+          script: python3 .github/scripts/groove_lab_emulator.py
+      - name: Publish screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -r groovelab-emulator-${{ github.run_number }}.zip shots
+          gh release create "groovelab-emulator-${{ github.run_number }}" groovelab-emulator-${{ github.run_number }}.zip \
+            --prerelease --target "${{ github.sha }}" --title "Groove Lab emulator test ${{ github.run_number }}" \
+            --notes "Screenshots and logcat from the emulator test."
