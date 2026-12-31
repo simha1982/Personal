@@ -44,7 +44,7 @@ def back(): sh("shell", "input", "keyevent", "4"); time.sleep(1.2)
 
 def crashed():
     log = sh("logcat", "-d")
-    return "FATAL EXCEPTION" in log and PKG in log
+    return f"Process: {PKG}," in log  # only our own app crashing
 
 def check(step):
     if crashed():
