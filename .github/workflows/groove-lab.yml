@@ -11,6 +11,9 @@ on:
       - ".github/workflows/groove-lab.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,3 +37,12 @@ jobs:
         with:
           name: GrooveLab-debug-apk
           path: GrooveLab/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish test APK as a pre-release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk GrooveLab-test-${{ github.run_number }}.apk
+          gh release create "groovelab-test-${{ github.run_number }}" GrooveLab-test-${{ github.run_number }}.apk \
+            --prerelease --target "${{ github.sha }}" --title "Groove Lab test build ${{ github.run_number }}" \
+            --notes "Debug test APK built from ${{ github.ref_name }}."
