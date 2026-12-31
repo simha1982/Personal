@@ -90,7 +90,7 @@ tap("Start", exact=True); time.sleep(8); shot("camera-dancing"); check("camera s
 time.sleep(10); shot("camera-later"); check("camera session 2")
 back(); back(); time.sleep(1)
 
-tap("My Song", exact=True); time.sleep(2); shot("my-song"); check("song tab")
+tap("My Song", exact=True); time.sleep(7); print("CHART", "shown" if find("Popular in") else "missing"); shot("my-song"); check("song tab")
 if tap("Pick a song"):
     time.sleep(3)
     # The picker opens on "Recent", which is empty: open the side menu and go to Downloads.
