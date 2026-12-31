@@ -30,6 +30,18 @@ class Progress(context: Context) {
         get() = prefs.getBoolean("sound_on", true)
         set(v) { prefs.edit().putBoolean("sound_on", v).apply() }
 
+    // Profile: asked once at first launch, kept only on this phone.
+    var age: Int
+        get() = prefs.getInt("age", 0)
+        set(v) { prefs.edit().putInt("age", v).apply() }
+    var gender: String
+        get() = prefs.getString("gender", "") ?: ""
+        set(v) { prefs.edit().putString("gender", v).apply() }
+    var country: String
+        get() = prefs.getString("country", "") ?: ""
+        set(v) { prefs.edit().putString("country", v).apply() }
+    val hasProfile: Boolean get() = age > 0 && country.isNotEmpty()
+
     var voiceOn: Boolean
         get() = prefs.getBoolean("voice_on", true)
         set(v) { prefs.edit().putBoolean("voice_on", v).apply() }

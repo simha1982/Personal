@@ -15,16 +15,16 @@ data class Move(
 )
 
 // Arm and leg shapes reused across moves.
-private val CLAP = Pose(lUp = -35f, lFo = 120f, rUp = 35f, rFo = -120f)
-private val ARMS_UP = Pose(lUp = -160f, lFo = -165f, rUp = 160f, rFo = 165f)
-private val BEND = Pose(lTh = -22f, lSh = 6f, rTh = 22f, rSh = -6f)
-private val WIDE = Pose(lTh = -16f, lSh = -16f, rTh = 16f, rSh = 16f)
+internal val CLAP = Pose(lUp = -35f, lFo = 120f, rUp = 35f, rFo = -120f)
+internal val ARMS_UP = Pose(lUp = -160f, lFo = -165f, rUp = 160f, rFo = 165f)
+internal val BEND = Pose(lTh = -22f, lSh = 6f, rTh = 22f, rSh = -6f)
+internal val WIDE = Pose(lTh = -16f, lSh = -16f, rTh = 16f, rSh = 16f)
 
-private fun Pose.arms(o: Pose) = copy(lUp = o.lUp, lFo = o.lFo, rUp = o.rUp, rFo = o.rFo)
-private fun Pose.legs(o: Pose) = copy(lTh = o.lTh, lSh = o.lSh, rTh = o.rTh, rSh = o.rSh)
+internal fun Pose.arms(o: Pose) = copy(lUp = o.lUp, lFo = o.lFo, rUp = o.rUp, rFo = o.rFo)
+internal fun Pose.legs(o: Pose) = copy(lTh = o.lTh, lSh = o.lSh, rTh = o.rTh, rSh = o.rSh)
 
 object Moves {
-    val all: List<Move> = listOf(
+    private val base: List<Move> = listOf(
         Move(
             "march_clap", "March & Clap", Level.BEGINNER,
             "A warm-up march. Lift your knees and clap on the beat.",
@@ -216,6 +216,8 @@ object Moves {
             ),
         ),
     )
+
+    val all: List<Move> = base + StyleMoves.all
 
     private val byId = all.associateBy { it.id }
     fun get(id: String): Move = byId.getValue(id)

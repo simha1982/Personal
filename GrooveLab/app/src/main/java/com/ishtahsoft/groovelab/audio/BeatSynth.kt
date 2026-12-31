@@ -12,7 +12,7 @@ import kotlin.random.Random
 object BeatSynth {
     const val RATE = 44100
 
-    enum class Style(val label: String) { POP("Pop"), HIPHOP("Hip-hop"), DHOL("Dhol") }
+    enum class Style(val label: String) { POP("Pop"), HIPHOP("Hip-hop"), DHOL("Dhol"), CLASSICAL("Mridangam") }
 
     fun samplesPerBeat(bpm: Int): Int = RATE * 60 / bpm
 
@@ -36,6 +36,7 @@ object BeatSynth {
         val hat = hat(rnd)
         val clap = clap(rnd)
         val tom = tom()
+        val ki = ki(rnd)
 
         when (style) {
             Style.POP -> {
@@ -57,6 +58,14 @@ object BeatSynth {
                     add(b * spb + eighth, clap, if (b % 2 == 1) 0.45f else 0.25f)
                 }
                 for (e in 0 until 8) add(e * eighth, hat, 0.12f)
+            }
+            Style.CLASSICAL -> {
+                // "Tha ka dhi mi" on the four beats: deep stroke, light strokes, and a tala clap on 1.
+                add(0, tom, 1f); add(0, clap, 0.2f)
+                add(eighth, ki, 0.35f)
+                add(spb, ki, 0.6f); add(spb + eighth, ki, 0.3f)
+                add(2 * spb, tom, 0.75f); add(2 * spb + sixteenth * 3, ki, 0.3f)
+                add(3 * spb, ki, 0.6f); add(3 * spb + eighth, tom, 0.5f)
             }
         }
         // Soft clip and convert.
@@ -85,6 +94,14 @@ object BeatSynth {
             val freq = 75 + 60 * exp(-t / 0.05)
             phase += 2 * PI * freq / RATE
             sin(phase).toFloat()
+        }
+    }
+
+    private fun ki(rnd: Random): FloatArray {
+        var phase = 0.0
+        return env((RATE * 0.12).toInt(), 0.035f) { _, _ ->
+            phase += 2 * PI * 420 / RATE
+            sin(phase).toFloat() * 0.8f + (rnd.nextFloat() * 2 - 1) * 0.25f
         }
     }
 

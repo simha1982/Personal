@@ -115,3 +115,43 @@ class DanceLogicTest {
         assertEquals(1f, sc.average, 0.001f)
     }
 }
+
+class SongLogicTest {
+    /** Loudness with a click every beat at [bpm], starting at [offsetMs]. */
+    private fun clicks(bpm: Double, offsetMs: Double, seconds: Int): FloatArray {
+        val hops = seconds * 100
+        val beatHops = 6000.0 / bpm
+        val e = FloatArray(hops) { 0.001f }
+        var t = offsetMs / 10.0
+        var k = 0
+        while (t < hops) {
+            val i = t.toInt()
+            for (j in 0 until 5) if (i + j < hops) e[i + j] = if (k % 4 == 0) 1f else 0.6f
+            t += beatHops; k++
+        }
+        return e
+    }
+
+    @Test fun findsTempoAndPhase() {
+        val info = com.ishtahsoft.groovelab.song.BeatTracker.track(clicks(120.0, 250.0, 60))
+        assertEquals(120.0, info.bpm, 1.0)
+        val phaseErr = ((info.firstBeatMs - 250.0) % 500.0 + 500.0) % 500.0
+        assertTrue("phase off by $phaseErr", phaseErr < 30 || phaseErr > 470)
+    }
+
+    @Test fun choreographyCoversSongAndRepeatsMoves() {
+        val info = com.ishtahsoft.groovelab.song.BeatInfo(150.0, 0.0, List(20) { if (it % 4 == 3) 0.9f else 0.5f })
+        val d = com.ishtahsoft.groovelab.song.Choreographer.make(
+            "Test", info, com.ishtahsoft.groovelab.dance.DanceStyle.BOLLYWOOD, Level.ADVANCED,
+        )
+        assertEquals(75.0, d.danceBpm, 0.01)       // fast song danced at half time
+        assertEquals(10, d.routine.steps.size)
+        assertTrue(d.uniqueMoves.size in 1..5)
+    }
+
+    @Test fun everyStyleHasMoves() {
+        com.ishtahsoft.groovelab.dance.DanceStyle.entries.forEach {
+            assertTrue(it.label, com.ishtahsoft.groovelab.dance.movesFor(it).isNotEmpty())
+        }
+    }
+}

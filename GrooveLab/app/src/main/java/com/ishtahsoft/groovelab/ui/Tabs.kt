@@ -43,7 +43,8 @@ import com.ishtahsoft.groovelab.data.Progress
 import com.ishtahsoft.groovelab.data.badges
 
 private fun styleFor(r: Routine) = when (r.id) {
-    "desi_party" -> BeatSynth.Style.DHOL
+    "desi_party", "bollywood_party", "garba_night" -> BeatSynth.Style.DHOL
+    "classical_basics" -> BeatSynth.Style.CLASSICAL
     "robot_funk", "pro_combo" -> BeatSynth.Style.HIPHOP
     else -> BeatSynth.Style.POP
 }
@@ -157,13 +158,22 @@ private fun Stat(icon: String, value: String, label: String, modifier: Modifier)
 }
 
 @Composable
-fun AboutTab(progress: Progress, onSoundChange: (Boolean) -> Unit, voiceOn: Boolean, onVoiceChange: (Boolean) -> Unit) {
+fun AboutTab(
+    progress: Progress,
+    onSoundChange: (Boolean) -> Unit,
+    voiceOn: Boolean,
+    onVoiceChange: (Boolean) -> Unit,
+    onEditProfile: () -> Unit,
+) {
     var sound by remember { mutableStateOf(progress.soundOn) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Safety & settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         SettingRow("Music", "Play the built-in beats", sound) { sound = it; progress.soundOn = it; onSoundChange(it) }
         SettingRow("Coach Groove's voice", "Spoken lessons and feedback", voiceOn, onVoiceChange)
+        OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            Text("Change age or country (${progress.age}, ${progress.country})")
+        }
         Spacer(Modifier.height(16.dp))
         Text("Dance safely", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         listOf(
@@ -177,7 +187,8 @@ fun AboutTab(progress: Progress, onSoundChange: (Boolean) -> Unit, voiceOn: Bool
         Spacer(Modifier.height(16.dp))
         Text("Privacy", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
-            "Groove Lab has no ads, no accounts and no internet access. The camera coach looks at your body " +
+            "Groove Lab has no ads, no accounts and no internet access. Your age, gender and country are " +
+                "kept only on this phone to suggest dances. The camera coach looks at your body " +
                 "on this phone only: no video or photos are recorded, saved or sent anywhere. Your progress is " +
                 "stored only on this phone.",
         )

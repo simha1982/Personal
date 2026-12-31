@@ -69,10 +69,21 @@ import com.ishtahsoft.groovelab.dance.Pose
 import com.ishtahsoft.groovelab.dance.poseAt
 import com.ishtahsoft.groovelab.coach.Teacher
 import com.ishtahsoft.groovelab.data.Progress
+import com.ishtahsoft.groovelab.data.levelFor
+import com.ishtahsoft.groovelab.data.stylesFor
+import com.ishtahsoft.groovelab.dance.movesFor
+import com.ishtahsoft.groovelab.dance.style
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @Composable
 fun LearnTab(progress: Progress, learned: Set<String>, onOpen: (Move) -> Unit) {
     val beat = rememberPreviewBeat(96)
+    val styles = remember(progress.country) { stylesFor(progress.country) }
+    var style by rememberSaveable { mutableStateOf(styles.first()) }
+    val moves = movesFor(style)
+    val suggestLevel = levelFor(progress.age)
+    val firstToLearn = moves.filter { it.level <= suggestLevel && it.id !in learned }.minByOrNull { it.level }
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         contentPadding = PaddingValues(16.dp),
@@ -82,15 +93,41 @@ fun LearnTab(progress: Progress, learned: Set<String>, onOpen: (Move) -> Unit) {
     ) {
         item(span = { GridItemSpan(2) }) {
             Column {
-                Text("Learn moves", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("${learned.size} of ${Moves.all.size} learned. Tap a move to practise it.",
-                    color = Color.White.copy(alpha = 0.7f))
+                Text("Learn to dance", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("${learned.size} of ${Moves.all.size} moves learned", color = Color.White.copy(alpha = 0.7f))
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    styles.forEachIndexed { i, st ->
+                        FilterChip(
+                            selected = style == st, onClick = { style = st },
+                            label = { Text("${st.emoji} ${st.label}" + if (i < 3) " ★" else "") },
+                        )
+                    }
+                }
+                Text(style.about, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(top = 6.dp))
+                if (firstToLearn != null) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp))
+                            .background(Cyan.copy(alpha = 0.15f)).clickable { onOpen(firstToLearn) }.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("🧑‍🏫", fontSize = 26.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Coach Groove suggests", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Start with ${firstToLearn.name}. Tap and I'll teach you!")
+                        }
+                    }
+                }
             }
         }
         Level.entries.forEach { level ->
-            item(span = { GridItemSpan(2) }) { LevelHeader(level) }
-            items(Moves.all.filter { it.level == level }, key = { it.id }) { move ->
-                MoveCard(move, beat, move.id in learned) { onOpen(move) }
+            val inLevel = moves.filter { it.level == level }
+            if (inLevel.isNotEmpty()) {
+                item(span = { GridItemSpan(2) }) { LevelHeader(level) }
+                items(inLevel, key = { it.id }) { move ->
+                    MoveCard(move, beat, move.id in learned) { onOpen(move) }
+                }
             }
         }
     }
@@ -141,7 +178,7 @@ fun MoveScreen(
     val engine = remember { BeatEngine() }
     var playing by remember { mutableStateOf(false) }
     var bpm by remember { mutableIntStateOf(if (move.level == Level.BEGINNER) 90 else 80) }
-    var style by remember { mutableStateOf(BeatSynth.Style.POP) }
+    var style by remember { mutableStateOf(move.style.beat) }
     var mirror by remember { mutableStateOf(true) }
     var beat by remember { mutableFloatStateOf(-LEAD) }
     var playedFrom by remember { mutableStateOf(0L) }

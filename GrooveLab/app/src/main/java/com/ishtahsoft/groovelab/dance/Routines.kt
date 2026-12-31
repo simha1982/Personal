@@ -15,6 +15,18 @@ data class Routine(
 
 object Routines {
     val all = listOf(
+        Routine("bollywood_party", "Bollywood Party", Level.BEGINNER, 108,
+            "Thumkas, light bulbs and shimmies, filmi style!",
+            listOf(Step("thumka", 2), Step("light_bulb", 2), Step("shoulder_shimmy", 2), Step("thumka", 2))),
+        Routine("classical_basics", "Classical Basics", Level.BEGINNER, 84,
+            "First steps of Bharatanatyam and Kuchipudi.",
+            listOf(Step("alarippu_arms", 2), Step("tatta_adavu", 2), Step("natta_adavu", 2), Step("kuchipudi_sway", 2))),
+        Routine("garba_night", "Garba Night", Level.INTERMEDIATE, 112,
+            "Clap, tap and jump like it's Navratri.",
+            listOf(Step("garba_clap", 2), Step("dandiya", 2), Step("garba_clap", 2), Step("dhamaal", 2))),
+        Routine("fitness_blast", "Dance Fitness Blast", Level.BEGINNER, 120,
+            "Get sweaty! Marches, punches and squats to the beat.",
+            listOf(Step("march_clap", 2), Step("punch_step", 2), Step("squat_reach", 2), Step("jumping_jack", 2))),
         Routine("warmup", "Warm-Up", Level.BEGINNER, 96,
             "Get your body moving before you dance.",
             listOf(Step("march_clap", 2), Step("bounce_clap", 2), Step("side_sway", 2), Step("arm_wave", 2))),

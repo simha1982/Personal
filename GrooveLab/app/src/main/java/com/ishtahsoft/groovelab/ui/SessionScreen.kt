@@ -41,8 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ishtahsoft.groovelab.audio.BeatEngine
-import com.ishtahsoft.groovelab.audio.BeatSynth
+import com.ishtahsoft.groovelab.audio.BeatClock
 import com.ishtahsoft.groovelab.coach.Check
 import com.ishtahsoft.groovelab.coach.CountScorer
 import com.ishtahsoft.groovelab.coach.Limb
@@ -65,12 +64,12 @@ private enum class Phase { READY, DANCING, DONE }
 fun SessionScreen(
     routine: Routine,
     useCamera: Boolean,
-    style: BeatSynth.Style,
+    makeClock: () -> BeatClock,
     progress: Progress,
     teacher: Teacher,
     onExit: () -> Unit,
 ) {
-    val engine = remember { BeatEngine() }
+    val engine = remember { makeClock() }
     val timeline = remember(routine) { Timeline(routine) }
     val scorer = remember { CountScorer() }
     var phase by remember { mutableStateOf(Phase.READY) }
@@ -200,8 +199,7 @@ fun SessionScreen(
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = {
                     scorer.reset(); feedback = ""; spokenCount = -1
-                    engine.muted = !progress.soundOn
-                    engine.start(routine.bpm, style)
+                    engine.start()
                     startedAt = System.currentTimeMillis()
                     phase = Phase.DANCING
                 }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Start", fontSize = 20.sp) }
