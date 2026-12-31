@@ -29,12 +29,13 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Run on Android 14 emulator
+      - name: Run on Android 11 x86 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          # 32-bit x86 image: MediaPipe ships no x86_64 library, so this lets the pose model really run.
+          api-level: 30
           target: google_apis
-          arch: x86_64
+          arch: x86
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated -camera-back none

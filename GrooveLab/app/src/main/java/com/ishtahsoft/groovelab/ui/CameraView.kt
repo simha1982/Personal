@@ -118,6 +118,10 @@ fun CameraCoachView(
 
     Box(modifier.background(Color.Black)) {
         val f = frame
+        if (f != null && err != null) {
+            Text(err ?: "", color = Color.White, textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(alpha = 0.6f)).padding(8.dp))
+        }
         if (f != null) {
             val bmp = remember(f) { f.image.asImageBitmap() }
             Canvas(Modifier.fillMaxSize()) {

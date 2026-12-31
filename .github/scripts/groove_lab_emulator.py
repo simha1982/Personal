@@ -1,4 +1,4 @@
-"""Drive Nritya Guru (GrooveLab/) on an emulator: tap through the main flows, take screenshots,
+"""Drive Groove Guru (GrooveLab/) on an emulator: tap through the main flows, take screenshots,
 and fail if the app crashes. Screenshots and logcat go to shots/."""
 import os, re, subprocess, sys, time, wave, struct, math
 import xml.etree.ElementTree as ET
@@ -66,8 +66,8 @@ with wave.open("shots/test-song-120bpm.wav", "w") as w:
         v = math.sin(2 * math.pi * 80 * ph) * math.exp(-ph * 30) if ph < 0.1 else 0
         frames += struct.pack("<h", int(v * 20000))
     w.writeframes(bytes(frames))
-sh("push", "shots/test-song-120bpm.wav", "/sdcard/Music/test-song-120bpm.wav")
-sh("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Music/test-song-120bpm.wav")
+sh("push", "shots/test-song-120bpm.wav", "/sdcard/Download/test-song-120bpm.wav")
+sh("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Download/test-song-120bpm.wav")
 
 sh("install", "-r", "-g", APK, check=True)
 sh("logcat", "-c")
@@ -92,12 +92,20 @@ back(); back(); time.sleep(1)
 
 tap("My Song", exact=True); time.sleep(2); shot("my-song"); check("song tab")
 if tap("Pick a song"):
-    time.sleep(3); shot("picker")
+    time.sleep(3)
+    # The picker opens on "Recent", which is empty: open the side menu and go to Downloads.
+    p = find("Show roots") or find("Open navigation drawer")
+    if p: sh("shell", "input", "tap", str(p[0]), str(p[1])); time.sleep(1.5)
+    tap("Downloads", scrolls=0); time.sleep(2)
+    shot("picker")
     if tap("test-song-120bpm"):
         time.sleep(12); shot("song-analysed"); check("song analysis")
         if tap("Dance with camera coach"):
             time.sleep(2); tap("Start", exact=True); time.sleep(8); shot("song-dancing"); check("song dance")
             back(); time.sleep(1)
+for _ in range(3):
+    if find("My Song", exact=True): break
+    back()
 
 tap("Dance", exact=True); time.sleep(2); shot("dance-tab")
 tap("Dance", exact=True)  # first routine's Dance button (the tab label is now selected)
@@ -108,4 +116,7 @@ if tap("Start", exact=True):
 tap("Progress", exact=True); time.sleep(1); shot("progress")
 tap("Safety", exact=True); time.sleep(1); shot("safety"); check("tabs")
 
+log = sh("logcat", "-d")
+results.append("Pose model loaded: " + ("NO (" + ("missing native lib" if "dlopen failed" in log else "see logcat") + ")"
+               if "Pose model failed to load" in log else "yes"))
 finish(0)

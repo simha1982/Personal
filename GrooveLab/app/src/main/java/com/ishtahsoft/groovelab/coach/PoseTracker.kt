@@ -50,7 +50,10 @@ class PoseTracker(context: Context) {
             .setErrorListener { e -> error.value = e.message }
             .build()
         PoseLandmarker.createFromOptions(context, options)
-    }.onFailure { error.value = it.message }.getOrNull()
+    }.onFailure {
+        android.util.Log.e("PoseTracker", "Pose model failed to load", it)
+        error.value = "The camera coach can't run on this phone, but you can still dance along!"
+    }.getOrNull()
 
     /** CameraX analyzer: turn the frame upright, mirror it like a mirror, and look for a body. */
     fun analyze(proxy: ImageProxy) {
