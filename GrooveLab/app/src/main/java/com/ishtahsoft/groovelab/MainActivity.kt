@@ -1,0 +1,123 @@
+package com.ishtahsoft.groovelab
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.ishtahsoft.groovelab.audio.BeatSynth
+import com.ishtahsoft.groovelab.coach.Teacher
+import com.ishtahsoft.groovelab.dance.Move
+import com.ishtahsoft.groovelab.dance.Routine
+import com.ishtahsoft.groovelab.dance.Step
+import com.ishtahsoft.groovelab.data.Progress
+import com.ishtahsoft.groovelab.ui.AboutTab
+import com.ishtahsoft.groovelab.ui.DanceTab
+import com.ishtahsoft.groovelab.ui.GrooveTheme
+import com.ishtahsoft.groovelab.ui.LearnTab
+import com.ishtahsoft.groovelab.ui.MoveScreen
+import com.ishtahsoft.groovelab.ui.ProgressTab
+import com.ishtahsoft.groovelab.ui.SessionScreen
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { GrooveTheme { App() } }
+    }
+}
+
+private enum class Tab(val label: String, val icon: ImageVector) {
+    LEARN("Learn", Icons.Filled.Home), DANCE("Dance", Icons.Filled.PlayArrow),
+    PROGRESS("Progress", Icons.Filled.Star), ABOUT("Safety", Icons.Filled.Info),
+}
+
+private data class SessionArgs(val routine: Routine, val camera: Boolean, val style: BeatSynth.Style)
+
+@Composable
+private fun App() {
+    val context = LocalContext.current
+    val progress = remember { Progress(context) }
+    val teacher = remember { Teacher(context).also { it.enabled = progress.voiceOn } }
+    DisposableEffect(Unit) { onDispose { teacher.shutdown() } }
+
+    var tab by remember { mutableStateOf(Tab.LEARN) }
+    var openMove by remember { mutableStateOf<Move?>(null) }
+    var session by remember { mutableStateOf<SessionArgs?>(null) }
+    var version by remember { mutableIntStateOf(0) }   // bumps to refresh progress views
+    var learned by remember { mutableStateOf(progress.learned) }
+    var voiceOn by remember { mutableStateOf(progress.voiceOn) }
+
+    Scaffold(
+        bottomBar = {
+            if (session == null && openMove == null) {
+                NavigationBar {
+                    Tab.entries.forEach { t ->
+                        NavigationBarItem(
+                            selected = tab == t, onClick = { tab = t },
+                            icon = { Icon(t.icon, null) }, label = { Text(t.label) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { pad ->
+        Box(Modifier.fillMaxSize().padding(pad)) {
+            val s = session
+            val m = openMove
+            when {
+                s != null -> {
+                    BackHandler { session = null; version++ }
+                    SessionScreen(s.routine, s.camera, s.style, progress, teacher) { session = null; version++ }
+                }
+                m != null -> {
+                    BackHandler { openMove = null }
+                    MoveScreen(
+                        move = m, progress = progress, teacher = teacher,
+                        learned = m.id in learned,
+                        onToggleLearned = { progress.toggleLearned(m.id); learned = progress.learned; version++ },
+                        onPractice = { cam, bpm, style ->
+                            val loops = maxOf(2, 16 / m.frames.size)
+                            val r = Routine("move_${m.id}", m.name, m.level, bpm, m.about, listOf(Step(m.id, loops)))
+                            session = SessionArgs(r, cam, style)
+                        },
+                        onBack = { openMove = null },
+                    )
+                }
+                else -> when (tab) {
+                    Tab.LEARN -> LearnTab(progress, learned) { openMove = it }
+                    Tab.DANCE -> DanceTab(progress, version) { r, cam, style -> session = SessionArgs(r, cam, style) }
+                    Tab.PROGRESS -> ProgressTab(progress, version)
+                    Tab.ABOUT -> AboutTab(
+                        progress, onSoundChange = { },
+                        voiceOn = voiceOn,
+                        onVoiceChange = { voiceOn = it; progress.voiceOn = it; teacher.enabled = it },
+                    )
+                }
+            }
+        }
+    }
+}

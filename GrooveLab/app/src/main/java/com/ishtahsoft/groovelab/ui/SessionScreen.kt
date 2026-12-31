@@ -1,0 +1,262 @@
+package com.ishtahsoft.groovelab.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ishtahsoft.groovelab.audio.BeatEngine
+import com.ishtahsoft.groovelab.audio.BeatSynth
+import com.ishtahsoft.groovelab.coach.Check
+import com.ishtahsoft.groovelab.coach.CountScorer
+import com.ishtahsoft.groovelab.coach.Limb
+import com.ishtahsoft.groovelab.coach.PoseCoach
+import com.ishtahsoft.groovelab.coach.Teacher
+import com.ishtahsoft.groovelab.dance.COUNT_IN
+import com.ishtahsoft.groovelab.dance.Moves
+import com.ishtahsoft.groovelab.dance.Routine
+import com.ishtahsoft.groovelab.dance.Timeline
+import com.ishtahsoft.groovelab.data.Progress
+import kotlin.math.floor
+
+private enum class Phase { READY, DANCING, DONE }
+
+/**
+ * A dance-along: count-in, the beat, the on-screen dancer and, with the camera on, Coach Groove
+ * watching and giving feedback on every count.
+ */
+@Composable
+fun SessionScreen(
+    routine: Routine,
+    useCamera: Boolean,
+    style: BeatSynth.Style,
+    progress: Progress,
+    teacher: Teacher,
+    onExit: () -> Unit,
+) {
+    val engine = remember { BeatEngine() }
+    val timeline = remember(routine) { Timeline(routine) }
+    val scorer = remember { CountScorer() }
+    var phase by remember { mutableStateOf(Phase.READY) }
+    var beat by remember { mutableFloatStateOf(0f) }
+    var feedback by remember { mutableStateOf("") }
+    var lastCheck by remember { mutableStateOf<Check?>(null) }
+    var limbScores by remember { mutableStateOf<Map<Limb, Float>>(emptyMap()) }
+    var startedAt by remember { mutableStateOf(0L) }
+    var selfStars by remember { mutableIntStateOf(0) }
+    var spokenCount by remember { mutableIntStateOf(-1) }
+
+    fun stopAll() { engine.stop(); teacher.stop() }
+    DisposableEffect(Unit) { onDispose { stopAll() } }
+    OnBackground { if (phase == Phase.DANCING) { stopAll(); phase = Phase.READY; scorer.reset() } }
+
+    LaunchedEffect(phase) {
+        if (phase != Phase.DANCING) return@LaunchedEffect
+        while (phase == Phase.DANCING) {
+            withFrameNanos { beat = engine.beat() }
+            if (beat >= timeline.totalBeats + 0.5f) {
+                engine.stop()
+                phase = Phase.DONE
+                val secs = (System.currentTimeMillis() - startedAt) / 1000
+                if (useCamera && scorer.counted > 0) {
+                    val stars = PoseCoach.stars(scorer.average)
+                    progress.recordDance(routine.id, stars, secs)
+                    val score = (scorer.average * 100).toInt()
+                    teacher.say("Finished! You scored $score. " + (scorer.mainTip()?.let { "Next time, $it." } ?: "Brilliant dancing!"))
+                } else if (!useCamera) {
+                    teacher.say("Finished! Great dancing. How did it go?")
+                } else {
+                    progress.recordDance(routine.id, 1, secs)
+                    teacher.say("Finished! I couldn't see you on camera. Try standing further back next time.")
+                }
+            }
+        }
+    }
+
+    val pos = timeline.at(beat)
+    val countKey = floor(beat + 0.2f).toInt()
+
+    // Spoken cues: count-in numbers, then the name of each new move.
+    LaunchedEffect(countKey, phase) {
+        if (phase != Phase.DANCING || countKey == spokenCount) return@LaunchedEffect
+        spokenCount = countKey
+        if (countKey in 0 until COUNT_IN) return@LaunchedEffect // the drums do the count-in
+        val p = timeline.at(countKey.toFloat())
+        val next = timeline.at(countKey + 2f)
+        if (!p.finished && next.stepIndex != p.stepIndex && !next.finished && next.move != null) {
+            teacher.say("Next, ${next.move.name}")
+        } else if (useCamera && countKey >= COUNT_IN && (countKey - COUNT_IN) % 8 == 7) {
+            val c = lastCheck
+            if (c != null) teacher.say(c.tip ?: PoseCoach.praise(c.score))
+        }
+    }
+
+    // The target pose on screen: the dancer is mirrored so children copy it like a mirror.
+    val target = timeline.pose(beat).mirrored()
+
+    Column(Modifier.fillMaxSize().padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { stopAll(); onExit() }) { Icon(Icons.Filled.Close, "Close") }
+            Column(Modifier.weight(1f)) {
+                Text(routine.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("${routine.bpm} BPM · ${routine.level.label}", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+            }
+        }
+        LinearProgressIndicator(
+            progress = { (beat / timeline.totalBeats).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        )
+
+        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(24.dp)).background(Card)) {
+            if (useCamera) {
+                CameraPermissionGate {
+                    CameraCoachView(
+                        limbScores = limbScores,
+                        onFrame = { f ->
+                            if (phase != Phase.DANCING || pos.countIn || pos.finished) return@CameraCoachView
+                            val pts = f.points ?: run { feedback = "Step back so I can see all of you"; return@CameraCoachView }
+                            val seen = PoseCoach.seen(pts, f.image.width.toFloat() / f.image.height) ?: return@CameraCoachView
+                            // Compare with the pose for the nearest count (dancers may be a bit late).
+                            val key = floor(beat + 0.2f).toInt()
+                            val p = timeline.at(key.toFloat())
+                            val move = p.move ?: return@CameraCoachView
+                            val frameIdx = ((p.beatInMove.toInt() % move.frames.size) + move.frames.size) % move.frames.size
+                            val want = move.frames[frameIdx].mirrored()
+                            val check = PoseCoach.check(want, seen)
+                            if (check == null) { feedback = "Step back so I can see your arms and legs"; return@CameraCoachView }
+                            scorer.add(key, check)
+                            lastCheck = check
+                            limbScores = check.limbScores
+                            feedback = check.tip ?: PoseCoach.praise(check.score)
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                // The teacher dancer in the corner.
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(8.dp).size(width = 110.dp, height = 160.dp)
+                        .clip(RoundedCornerShape(16.dp)).background(Night.copy(alpha = 0.8f))
+                        .border(2.dp, Pink, RoundedCornerShape(16.dp)),
+                ) { StickDancer(target, Modifier.fillMaxSize().padding(6.dp)) }
+            } else {
+                StickDancer(target, Modifier.fillMaxSize().padding(16.dp))
+            }
+
+            // Big count number.
+            if (phase == Phase.DANCING) {
+                Text(
+                    if (pos.countIn) "${pos.count}" else "${pos.count}",
+                    fontSize = 56.sp, fontWeight = FontWeight.Black,
+                    color = if (pos.countIn) Pink else Gold,
+                    modifier = Modifier.align(Alignment.TopStart).padding(16.dp),
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        when (phase) {
+            Phase.READY -> {
+                Text(
+                    if (useCamera) "Put the phone down so the camera can see you from head to toe, step back about 2 metres, then tap Start."
+                    else "Clear some space around you, then tap Start. Copy the dancer like a mirror!",
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = {
+                    scorer.reset(); feedback = ""; spokenCount = -1
+                    engine.muted = !progress.soundOn
+                    engine.start(routine.bpm, style)
+                    startedAt = System.currentTimeMillis()
+                    phase = Phase.DANCING
+                }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Start", fontSize = 20.sp) }
+            }
+            Phase.DANCING -> {
+                val move = pos.move
+                val now = if (pos.countIn) "Get ready… 5, 6, 7, 8!" else move?.name ?: ""
+                Text(now, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                if (move != null && !pos.countIn) {
+                    val idx = ((pos.beatInMove + 0.25f).toInt() % move.frames.size + move.frames.size) % move.frames.size
+                    Text(move.counts[idx], color = Cyan, fontSize = 18.sp)
+                }
+                val upcoming = routine.steps.getOrNull(pos.stepIndex + 1)?.let { Moves.get(it.moveId).name }
+                if (upcoming != null) Text("Next: $upcoming", color = Color.White.copy(alpha = 0.6f))
+                if (useCamera && feedback.isNotEmpty()) {
+                    Text(feedback, color = Lime, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+            Phase.DONE -> DoneCard(useCamera, scorer, selfStars, onRate = { s ->
+                selfStars = s
+                progress.recordDance(routine.id, s, (System.currentTimeMillis() - startedAt) / 1000)
+            }, onAgain = { phase = Phase.READY }, onExit = onExit)
+        }
+    }
+}
+
+@Composable
+private fun DoneCard(useCamera: Boolean, scorer: CountScorer, selfStars: Int, onRate: (Int) -> Unit, onAgain: () -> Unit, onExit: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (useCamera && scorer.counted > 0) {
+            val score = (scorer.average * 100).toInt()
+            val stars = PoseCoach.stars(scorer.average)
+            Text("★".repeat(stars) + "☆".repeat(3 - stars), fontSize = 40.sp, color = Gold)
+            Text("Score: $score", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(PoseCoach.praise(scorer.average), color = Lime, fontSize = 18.sp)
+            scorer.mainTip()?.let { Text("Coach's tip: $it", color = Cyan, textAlign = TextAlign.Center) }
+        } else if (useCamera) {
+            Text("I couldn't see you clearly. Stand back so your whole body fits on the screen.", textAlign = TextAlign.Center)
+        } else if (selfStars == 0) {
+            Text("How did it go?", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onRate(1) }) { Text("Still learning") }
+                OutlinedButton(onClick = { onRate(2) }) { Text("Pretty good") }
+                OutlinedButton(onClick = { onRate(3) }) { Text("Nailed it!") }
+            }
+        } else {
+            Text("★".repeat(selfStars) + "☆".repeat(3 - selfStars), fontSize = 40.sp, color = Gold)
+            Text("Saved! Keep dancing every day for a streak.")
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = onAgain) { Text("Again") }
+            Button(onClick = onExit) { Text("Done") }
+        }
+    }
+}
+
