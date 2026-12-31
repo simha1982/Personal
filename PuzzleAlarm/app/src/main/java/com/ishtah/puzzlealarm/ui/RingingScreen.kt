@@ -1,5 +1,6 @@
 package com.ishtah.puzzlealarm.ui
 
+import com.ishtah.puzzlealarm.Insights
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -131,9 +132,13 @@ fun RingingScreen(
                         puzzle = p,
                         onSolved = {
                             solved += 1
+                            Insights.event("puzzle_solved", mapOf("source" to p.source.name.lowercase()), screen = "ringing")
                             if (solved >= puzzlesToSolve) onDismiss() else loadNext()
                         },
-                        onSkip = { loadNext() },
+                        onSkip = {
+                            Insights.event("puzzle_skipped", screen = "ringing")
+                            loadNext()
+                        },
                     )
                 }
                 Spacer(Modifier.height(24.dp))
@@ -159,6 +164,7 @@ private fun PuzzleCard(puzzle: Puzzle, onSolved: () -> Unit, onSkip: () -> Unit)
             onSolved()
         } else {
             wrongAttempts += 1
+            Insights.event("puzzle_wrong", screen = "ringing")
             answer = ""
             feedback = "Not quite. Try again."
         }

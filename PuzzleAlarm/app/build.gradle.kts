@@ -14,7 +14,7 @@ android {
         targetSdk = 36
         // CI passes the run number so every uploaded build gets a higher version code.
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "1.0"
+        versionName = "1.1"
     }
 
     signingConfigs {
@@ -47,6 +47,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources {

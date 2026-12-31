@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.ishtah.puzzlealarm.AlarmActivity
+import com.ishtah.puzzlealarm.Insights
 import com.ishtah.puzzlealarm.alarm.AlarmScheduler
 import com.ishtah.puzzlealarm.alarm.AlarmService
 import com.ishtah.puzzlealarm.data.AiProvider
@@ -193,7 +195,10 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Difficulty.entries.forEach { d ->
                     FilterChip(
                         selected = settings.difficulty == d,
-                        onClick = { store.update { it.copy(difficulty = d) } },
+                        onClick = {
+                            Insights.event("difficulty_set", mapOf("level" to d.name.lowercase()), screen = "settings")
+                            store.update { it.copy(difficulty = d) }
+                        },
                         label = { Text(d.label) },
                     )
                 }
@@ -209,6 +214,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
             OutlinedButton(onClick = {
+                Insights.tap("settings", "test_alarm")
                 saveText()
                 AlarmService.start(context, alarmId = TEST_ALARM_ID, isSnooze = false)
                 context.startActivity(Intent(context, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -219,6 +225,10 @@ fun SettingsScreen(onBack: () -> Unit) {
             PermissionRows()
 
             HorizontalDivider()
+            Section("Privacy")
+            UsageDataRow()
+
+            HorizontalDivider()
             Section("More apps by Ishtah")
             MoreAppsRows()
             Spacer(Modifier.height(24.dp))
@@ -227,6 +237,27 @@ fun SettingsScreen(onBack: () -> Unit) {
 }
 
 private const val TEST_ALARM_ID = 0
+
+@Composable
+private fun UsageDataRow() {
+    var on by remember { mutableStateOf(Insights.enabled) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Share anonymous usage data")
+            Text(
+                "Which screens and buttons are used, so we can improve the app. No alarms' labels, AI keys, puzzle answers or personal data. Kept on Ishtah's server for 180 days.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = on, onCheckedChange = {
+            if (!it) Insights.event("usage_data_off", screen = "settings")
+            Insights.flush()
+            Insights.enabled = it
+            on = it
+        })
+    }
+}
 
 private val KEY_HINTS = mapOf(
     AiProvider.ANTHROPIC to "sk-ant-…",

@@ -53,6 +53,15 @@ private fun App() {
     val repo = remember { AlarmRepository.get(context) }
     val alarms by repo.alarms.collectAsState()
     var screen by remember { mutableStateOf<Screen>(Screen.List) }
+    LaunchedEffect(screen) {
+        Insights.screen(
+            when (val s = screen) {
+                Screen.List -> "alarm_list"
+                is Screen.Edit -> if (s.isNew) "alarm_new" else "alarm_edit"
+                Screen.Settings -> "settings"
+            }
+        )
+    }
 
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
@@ -70,15 +79,20 @@ private fun App() {
         Screen.List -> AlarmListScreen(
             alarms = alarms,
             onAdd = {
+                Insights.tap("alarm_list", "add_alarm")
                 val now = Calendar.getInstance()
                 screen = Screen.Edit(
                     Alarm(id = repo.newId(), hour = now.get(Calendar.HOUR_OF_DAY), minute = now.get(Calendar.MINUTE)),
                     isNew = true,
                 )
             },
-            onEdit = { screen = Screen.Edit(it, isNew = false) },
+            onEdit = {
+                Insights.tap("alarm_list", "edit_alarm")
+                screen = Screen.Edit(it, isNew = false)
+            },
             onToggle = { alarm, on ->
                 val updated = alarm.copy(enabled = on)
+                Insights.event("alarm_toggled", mapOf("on" to on), screen = "alarm_list")
                 repo.upsert(updated)
                 if (on) {
                     AlarmScheduler.schedule(context, updated)
@@ -87,12 +101,20 @@ private fun App() {
                     AlarmScheduler.cancel(context, alarm.id)
                 }
             },
-            onSettings = { screen = Screen.Settings },
+            onSettings = {
+                Insights.tap("alarm_list", "settings")
+                screen = Screen.Settings
+            },
         )
         is Screen.Edit -> EditAlarmScreen(
             initial = s.alarm,
             isNew = s.isNew,
             onSave = { alarm ->
+                Insights.event(
+                    "alarm_set",
+                    mapOf("new" to s.isNew, "repeat_days" to alarm.days.size, "snooze" to alarm.snoozeEnabled),
+                    screen = if (s.isNew) "alarm_new" else "alarm_edit",
+                )
                 repo.upsert(alarm)
                 AlarmScheduler.cancel(context, alarm.id)
                 AlarmScheduler.schedule(context, alarm)
@@ -100,6 +122,7 @@ private fun App() {
                 screen = Screen.List
             },
             onDelete = {
+                Insights.event("alarm_deleted", screen = "alarm_edit")
                 AlarmScheduler.cancel(context, s.alarm.id)
                 repo.delete(s.alarm.id)
                 screen = Screen.List

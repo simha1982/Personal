@@ -37,6 +37,7 @@ class AlarmActivity : ComponentActivity() {
 
                 BackHandler { /* The alarm is only turned off by solving the puzzle. */ }
 
+                LaunchedEffect(Unit) { Insights.screen("ringing") }
                 LaunchedEffect(Unit) {
                     // Give the service a moment to publish its state, then close once nothing is ringing.
                     delay(1_500)
@@ -49,10 +50,16 @@ class AlarmActivity : ComponentActivity() {
                     puzzlesToSolve = puzzlesToSolve,
                     puzzles = puzzles,
                     onSnooze = {
+                        Insights.event("snooze", screen = "ringing")
                         AlarmService.snooze(this)
                         finish()
                     },
                     onDismiss = {
+                        Insights.event(
+                            "alarm_dismissed",
+                            mapOf("puzzles" to puzzlesToSolve, "test" to ((state?.alarmId ?: 0) == 0)),
+                            screen = "ringing",
+                        )
                         // The settings screen's test alarm uses id 0 and is not counted.
                         if ((state?.alarmId ?: 0) != 0) ReviewPrompt.recordSolvedAlarm(this)
                         AlarmService.dismiss(this)
