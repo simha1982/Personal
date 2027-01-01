@@ -84,49 +84,56 @@
 "title": "EDM Tarangam: Kuchipudi Dance | Best of Indian Classical Dance",
 "channel": "IndianRaga",
 "secs": 206,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "YbRX_cdTap8",
 "title": "Krishna Shabdam: Kuchipudi by Sandhya Raju",
 "channel": "Sandhya Raju",
 "secs": 309,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "8vTNUoHc05k",
 "title": "Maha Ganapathim || Kuchipudi || Sudeepthi - NRITYA SRAVANTHI",
 "channel": "Nritya Sravanthi",
 "secs": 168,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "coLbPsf88-g",
 "title": "Vinayaka Koutwam Kuchipudi Dance",
 "channel": "Jash Dance",
 "secs": 112,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "tfBanyJqwtk",
 "title": "SWAGATHAM KRISHNA (AGNYAATHAVAASI) - Kuchipudi dance",
 "channel": "Dancing feet - A vibrant soul",
 "secs": 235,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "FZRdOnD2PzM",
 "title": "Kuchipudi Jathis 1 to 10 || Chaturasram Jathis || Dancer Hema || SVS kala Nikethan || Strikers",
 "channel": "Hema Kuchipudi",
 "secs": 376,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "pG1mJI6Z48k",
 "title": "Muddugare Yashoda || Annamacharya Keerthana || Kuchipudi Dance ||Anishka - NRITYA SRAVATHI",
 "channel": "Nritya Sravanthi",
 "secs": 384,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "4CKFAb1FNns",
@@ -149,7 +156,10 @@
 "title": "Naattadavu 1-8",
 "channel": "Utthara Unni Nithesh - Topic",
 "secs": 172,
-"bpm": null
+"bpm": null,
+"moves": [
+"natta_adavu"
+]
 },
 {
 "id": "JAF1dneR0s8",
@@ -163,21 +173,26 @@
 "title": "Shiva Shambho: Most Watched Bharatanatyam Dance | Best of Indian Classical Dance",
 "channel": "IndianRaga",
 "secs": 235,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "qmlMspToIpc",
 "title": "Alarippu- Tisra Alarippu- Bharatanatyam- Classical dance",
 "channel": "Kirthana Ravikumar",
 "secs": 192,
-"bpm": null
+"bpm": null,
+"moves": [
+"alarippu_arms"
+]
 },
 {
 "id": "cfhFY2i420A",
 "title": "RAINDROPS JATHI | Bharatanatyam | IndianRaga Fellowship",
 "channel": "IndianRaga",
 "secs": 147,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "q--U1ALrQxg",
@@ -205,7 +220,11 @@
 "title": "Bharatanatyam Basics: Episode 16: Nattadavu 1, 2, 3, 4 Practice",
 "channel": "Moon's Nest",
 "secs": 252,
-"bpm": null
+"bpm": null,
+"kind": "follow",
+"moves": [
+"natta_adavu"
+]
 }
 ],
 "kathak": [
@@ -214,14 +233,20 @@
 "title": "Music for Tatkar/ Footwork in Tritaal | SIFF Kathak Anushka Chandak #practice #riyaz #kathak #music",
 "channel": "SIFF Kathak x Anushka Chandak",
 "secs": 277,
-"bpm": null
+"bpm": null,
+"moves": [
+"tatkar"
+]
 },
 {
 "id": "gg0ywdvIPA4",
 "title": "Nagma/Lehera - Tabla & Violine | 5 mins | 60 BPM | Kathak Dance Practice",
 "channel": "Sur Sangam School of Classical Dance & Music",
 "secs": 307,
-"bpm": 60
+"bpm": 60,
+"moves": [
+"tatkar"
+]
 },
 {
 "id": "wu3Y3qCs_mU",
@@ -242,21 +267,24 @@
 "title": "TAAL SE TAAL (WESTERN) | BOLLY-KATHAK INTER | KATHAK SEMI-CLASSICAL DANCE | STUDIO J SHOWCASE 2026",
 "channel": "Studio J Dance",
 "secs": 144,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "lhMlBck6-8o",
 "title": "O RE PIYA | BOLLY KATHAK BEGINNER | SEMI CLASSICAL DANCE COVER | STUDIO J SHOWCASE 2026",
 "channel": "Studio J Dance",
 "secs": 168,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "ERUFOnsqTPg",
 "title": "Chanakya | Kathak Dance | Rishabh Sharma | Neha Mirajkar | Classical | Dance Video | Sitar | NMDC",
 "channel": "Neha Mirajkar Dance Company",
 "secs": 99,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "tCQHZ2kTWBo",
@@ -270,14 +298,16 @@
 "title": "Garaj Garaj | Bandish Bandits (ROCK) Choreography by Neelam (THE DANCE ARACADE )",
 "channel": "Neelam Nritya",
 "secs": 194,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "RSIYGHmP--o",
 "title": "Semi-classical |Chanakya | Rishabh Rikiram| Jiya Jale Song",
 "channel": "Dantza Dance Academy",
 "secs": 220,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 }
 ],
 "bhangra": [
@@ -328,28 +358,32 @@
 "title": "Baisakhi / Vaisakhi Special | Kids Bhangra | Balle Balle | Bhangra | Punjabi Dance | Easy Steps",
 "channel": "Shraddha's Tapperz Dance Skool",
 "secs": 152,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "JgyWC6a5sJ8",
 "title": "Rangla Punjab || Sarabjeet Cheema || Kids Bhangra Batch || @FirstLoveBhangra #2021",
 "channel": "First Love Bhangra",
 "secs": 182,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "lLm_DaCe5bc",
 "title": "Ashke Boliyan || Gurshabad || Raj Ranjodh || Bhangra Choreography || @FirstLoveBhangra (2021)",
 "channel": "First Love Bhangra",
 "secs": 134,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "eT3s-a_De-I",
 "title": "BHANGRA FLASH MOB | ROD LAVER MELBOURNE | BHANGRA CREW | STUDIO J DANCE",
 "channel": "Studio J Dance",
 "secs": 362,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 }
 ],
 "folk": [
@@ -472,14 +506,16 @@
 "title": "“I Got That RHYTHM!” Dance Song 🦊🔥 Stomp Clap Brain Break | Danny Go! Songs for Kids",
 "channel": "Danny Go!",
 "secs": 243,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "MwoTsWlz60I",
 "title": "Tooty Ta | Hip Hop Tooty Ta |Tooty Ta Song | Brain Breaks | Jack Hartmann",
 "channel": "Jack Hartmann Kids Music Channel",
 "secs": 243,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "A8ri9nw6LA4",
@@ -523,7 +559,8 @@
 "title": "KIDZ BOP Kids - Shake It Off (Dance Along)",
 "channel": "KIDZ BOP",
 "secs": 216,
-"bpm": 160
+"bpm": 160,
+"kind": "follow"
 },
 {
 "id": "gdCm1geGszM",
@@ -537,14 +574,16 @@
 "title": "KIDZ BOP Kids - Best Day Of My Life (Dance Along)",
 "channel": "KIDZ BOP",
 "secs": 253,
-"bpm": 100
+"bpm": 100,
+"kind": "follow"
 },
 {
 "id": "aT9-QyzuK4A",
 "title": "KIDZ BOP Kids - Cheerleader (Dance Along)",
 "channel": "KIDZ BOP",
 "secs": 161,
-"bpm": 118
+"bpm": 118,
+"kind": "follow"
 },
 {
 "id": "983bBbJx0Mk",
@@ -558,7 +597,8 @@
 "title": "KIDZ BOP Kids - Ordinary (Dance Along)",
 "channel": "KIDZ BOP",
 "secs": 183,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 }
 ],
 "fitness": [
@@ -567,63 +607,72 @@
 "title": "Zumba Kids (easy dance) - I like to move it",
 "channel": "Zumba with Dovydas",
 "secs": 120,
-"bpm": 123
+"bpm": 123,
+"kind": "follow"
 },
 {
 "id": "rlO7bQQzJXI",
 "title": "Toca Toca - Zumba Dance Kids - Dance Choreography For Preschool Children - Zumba Animation",
 "channel": "Defne ile Tav Tav",
 "secs": 179,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "5X3vxcAO2W8",
 "title": "To Brazil | @VengaboysChannel | Warm-up Routine | Akshay Jain Choreography |",
 "channel": "AJ DanceFit",
 "secs": 187,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "A1vdKfXlB_g",
 "title": "The Dance Freeze Song | Freeze Dance | Scratch Garden",
 "channel": "Scratch Garden",
 "secs": 273,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "G1t81LOJEeg",
 "title": "Kids Dance Fitness | Shakira - Dai Dai | Dance Warm-Up | Follow Along",
 "channel": "Sarah Reilly Dance",
 "secs": 219,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "4HtI3NYDNXs",
 "title": "Kids Dance Fitness | Golden KPop Demon Hunters | Dance Warm-Up | Follow Along",
 "channel": "Sarah Reilly Dance",
 "secs": 178,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "CCOM3JtqBPo",
 "title": "Kids Dance Fitness | Zoo - Shakira (Zootropolis 2) | Follow Along | Dance Warm-Up",
 "channel": "Sarah Reilly Dance",
 "secs": 187,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "5xjhNvbSkNU",
 "title": "Kids Dance Fitness | Lush Life - Zara Larsson | Follow Along | Dance Warm-Up",
 "channel": "Sarah Reilly Dance",
 "secs": 194,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 },
 {
 "id": "m9C5fu493Ok",
 "title": "Zumba kids - Nathan Evans - Wellerman remix",
 "channel": "Zumba with Dovydas",
 "secs": 115,
-"bpm": null
+"bpm": null,
+"kind": "follow"
 }
 ]
 }
