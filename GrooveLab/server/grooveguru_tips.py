@@ -13,7 +13,7 @@ import json, os, re, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY = os.environ.get("GROQ_API_KEY", "")
-MODEL = os.environ.get("GROQ_MODEL", "llama-3.1-8b-instant")
+MODEL = os.environ.get("GROQ_MODEL", "qwen/qwen3.8-27b")
 PORT = int(os.environ.get("PORT", "8130"))
 STYLES = {"Bollywood", "Bharatanatyam", "Kuchipudi", "Kathak", "Bhangra", "Folk", "Western", "Hip-hop", "Dance Fitness"}
 AGES = {"9-12", "13-15", "16-20"}
@@ -21,7 +21,7 @@ LIMBS = {f"{s} {p}" for s in ("left", "right") for p in ("upper arm", "forearm",
 NAME = re.compile(r"^[A-Za-z0-9 '&()\-]{1,40}$")
 BAD = re.compile(r"\b(kill|die|hate|stupid|fat|ugly|sexy|diet|weight)\b", re.I)
 RATE = {}  # ip -> [window start, count]; memory only
-stats = {"ok": 0, "bad": 0, "ai_fail": 0}
+stats = {"served": 0, "bad": 0, "ai_fail": 0}
 
 SYSTEM = (
     "You are Guru, a warm, encouraging dance teacher in a children's dance app. "
@@ -108,7 +108,7 @@ class H(BaseHTTPRequestHandler):
             tips = ask_groq(facts)
             if not tips:
                 raise ValueError("empty")
-            stats["ok"] += 1
+            stats["served"] += 1
             return self.send(200, {"tips": tips})
         except Exception:
             stats["ai_fail"] += 1
