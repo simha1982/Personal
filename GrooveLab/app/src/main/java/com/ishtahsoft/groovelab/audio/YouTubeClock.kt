@@ -67,9 +67,10 @@ class YouTubePlayer(context: Context, val videoId: String) {
     } } }
 
     companion object {
-        const val ORIGIN = "https://apps.ishtahsoft.com"
+        // YouTube asks apps to identify themselves with https://<package name> as the Referer.
+        const val ORIGIN = "https://com.ishtahsoft.groovelab"
         fun html(id: String) = """
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html><head><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}#p{width:100%;height:100%}</style>
 </head><body><div id="p"></div>
 <script src="https://www.youtube.com/iframe_api"></script>
