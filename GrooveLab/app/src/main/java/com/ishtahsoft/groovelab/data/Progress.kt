@@ -30,6 +30,11 @@ class Progress(context: Context) {
         get() = prefs.getBoolean("sound_on", true)
         set(v) { prefs.edit().putBoolean("sound_on", v).apply() }
 
+    /** Ask our server for AI-written tips after a camera practice (sends only anonymous scores). */
+    var aiTips: Boolean
+        get() = prefs.getBoolean("ai_tips", true)
+        set(v) { prefs.edit().putBoolean("ai_tips", v).apply() }
+
     // Profile: asked once at first launch, kept only on this phone.
     var age: Int
         get() = prefs.getInt("age", 0)

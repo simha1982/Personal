@@ -171,12 +171,16 @@ fun AboutTab(
     onTeacherMode: () -> Unit,
 ) {
     var sound by remember { mutableStateOf(progress.soundOn) }
+    var aiTips by remember { mutableStateOf(progress.aiTips) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Safety & settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         SettingRow("Music", "Play the built-in beats", sound) { sound = it; progress.soundOn = it; onSoundChange(it) }
         SettingRow("${Coach.name}'s voice", "Spoken lessons and feedback", voiceOn, onVoiceChange)
         SettingRow("Share anonymous usage data", "Helps us see which lessons are popular. No names or IDs.", shareUsage, onShareUsageChange)
+        SettingRow("AI coaching tips", "After a camera practice, sends only your scores (no video) to get tips.", aiTips) {
+            aiTips = it; progress.aiTips = it
+        }
         OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
             Text("Change age or country (${progress.age}, ${progress.country})")
         }
@@ -205,7 +209,11 @@ fun AboutTab(
                 "It is kept for 180 days, never shared or sold, and you can turn it off above.\n\n" +
                 "My Song shows popular songs by downloading Apple Music's public Top Songs chart for your " +
                 "country. Only the country code is in that request, nothing about you.\n\n" +
-                "The teacher photos are made with AI. They show invented people, not real persons.",
+                "The teacher photos are made with AI. They show invented people, not real persons.\n\n" +
+                "The camera practice report is made by the pose AI on this phone; no video is saved or sent. " +
+                "If AI coaching tips are on, the app then sends only the numbers from the report (marks for each " +
+                "move, arm and leg, beat timing, dance style and an age range like 9-12) to Ishtah Software " +
+                "Solutions' server, which asks Groq's AI to write three tips. Nothing is stored. You can turn it off above.",
         )
         Spacer(Modifier.height(16.dp))
         Text("All dance moves, routines and beats in Groove Guru are original and made for this app.",

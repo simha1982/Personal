@@ -54,7 +54,9 @@ import com.ishtahsoft.groovelab.dance.COUNT_IN
 import com.ishtahsoft.groovelab.dance.Moves
 import com.ishtahsoft.groovelab.dance.Routine
 import com.ishtahsoft.groovelab.dance.Timeline
+import com.ishtahsoft.groovelab.data.AiTips
 import com.ishtahsoft.groovelab.data.Progress
+import com.ishtahsoft.groovelab.dance.style
 import com.ishtahsoft.groovelab.data.Usage
 import kotlin.math.floor
 
@@ -79,6 +81,16 @@ fun SessionScreen(
     val recorder = remember { PracticeRecorder() }
     var report by remember { mutableStateOf<Report?>(null) }
     var showReport by remember { mutableStateOf(false) }
+    var aiTips by remember { mutableStateOf<List<String>?>(null) }
+    var aiLoading by remember { mutableStateOf(false) }
+    LaunchedEffect(report) {
+        val r = report ?: return@LaunchedEffect
+        if (!progress.aiTips) return@LaunchedEffect
+        aiLoading = true
+        val style = timeline.routine.steps.map { Moves.get(it.moveId).style.label }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: "Western"
+        aiTips = AiTips.fetch(r, style, progress.age)
+        aiLoading = false
+    }
     var phase by remember { mutableStateOf(Phase.READY) }
     var beat by remember { mutableFloatStateOf(0f) }
     var feedback by remember { mutableStateOf("") }
@@ -148,7 +160,7 @@ fun SessionScreen(
     val r = report
     if (showReport && r != null) {
         Box(Modifier.fillMaxSize().padding(12.dp)) {
-            PracticeReportView(r, recorder.frames, { b -> timeline.pose(b).mirrored() }, routine.bpm) { showReport = false }
+            PracticeReportView(r, recorder.frames, { b -> timeline.pose(b).mirrored() }, routine.bpm, aiTips, aiLoading) { showReport = false }
         }
         return
     }
@@ -224,7 +236,7 @@ fun SessionScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = {
-                    scorer.reset(); recorder.reset(); report = null; showReport = false; feedback = ""; spokenCount = -1
+                    scorer.reset(); recorder.reset(); report = null; aiTips = null; showReport = false; feedback = ""; spokenCount = -1
                     engine.start()
                     startedAt = System.currentTimeMillis()
                     phase = Phase.DANCING

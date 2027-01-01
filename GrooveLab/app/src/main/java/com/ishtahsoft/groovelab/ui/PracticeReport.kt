@@ -45,7 +45,7 @@ import com.ishtahsoft.groovelab.dance.Pose
 
 /** The AI report after a camera practice: findings, body-part marks, moves, and a side-by-side replay. */
 @Composable
-fun PracticeReportView(report: Report, frames: List<RecFrame>, targetAt: (Float) -> Pose, bpm: Int, onBack: () -> Unit) {
+fun PracticeReportView(report: Report, frames: List<RecFrame>, targetAt: (Float) -> Pose, bpm: Int, aiTips: List<String>?, aiLoading: Boolean, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp)) {
         Text("🤖 Your AI dance report", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -54,6 +54,14 @@ fun PracticeReportView(report: Report, frames: List<RecFrame>, targetAt: (Float)
             Text("${(report.score * 100).toInt()} / 100", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         report.lines.forEach { Text("• $it", modifier = Modifier.padding(vertical = 3.dp)) }
+        if (aiLoading || aiTips != null) {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(16.dp))
+                .background(Cyan.copy(alpha = 0.15f)).padding(12.dp)) {
+                Text("✨ ${com.ishtahsoft.groovelab.data.Coach.name}'s AI tips", fontWeight = FontWeight.Bold, color = Cyan)
+                if (aiTips == null) Text("Thinking about your dance…", color = Color.White.copy(alpha = 0.7f))
+                else aiTips.forEach { Text("• $it", modifier = Modifier.padding(vertical = 2.dp)) }
+            }
+        }
 
         Spacer(Modifier.height(12.dp))
         Text("Replay: you and ${com.ishtahsoft.groovelab.data.Coach.name}", fontWeight = FontWeight.Bold, color = Cyan)
