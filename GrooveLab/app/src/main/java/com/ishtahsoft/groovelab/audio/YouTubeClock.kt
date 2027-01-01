@@ -60,7 +60,11 @@ class YouTubePlayer(context: Context, val videoId: String) {
     /** YouTube's own speed setting (0.5 to 1), for slow practice. */
     fun speed(rate: Double) = js("guruSpeed($rate)")
 
-    fun release() { main.post { runCatching { view.evaluateJavascript("guruPause()", null); view.destroy() } } }
+    fun release() { main.post { runCatching {
+        view.evaluateJavascript("guruPause()", null)
+        (view.parent as? android.view.ViewGroup)?.removeView(view)
+        view.destroy()
+    } } }
 
     companion object {
         const val ORIGIN = "https://apps.ishtahsoft.com"
