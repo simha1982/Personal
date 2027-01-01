@@ -93,7 +93,7 @@ back(); back(); time.sleep(1)
 tap("My Song", exact=True); time.sleep(7); shot("my-song"); check("song tab")
 print("YOUTUBE PICKS", "shown" if find("songs on YouTube") else "missing")
 # YouTube song: real video in YouTube's player, tap along, then dance.
-if tap("Bum Bum Bole"):
+if tap("Bollywood Dancing for Kids") or tap("Bum Bum Bole"):
     time.sleep(15); shot("youtube-player"); check("youtube open")
     tap("Tap on the beat"); time.sleep(8); shot("youtube-playing")
     p = find("Tap on the beat") or find("\U0001f44f")
@@ -101,6 +101,11 @@ if tap("Bum Bum Bole"):
         for _ in range(10):
             sh("shell", "input", "tap", str(p[0]), str(p[1])); time.sleep(0.55)
     time.sleep(1); shot("youtube-tapped")
+    print("YOUTUBE FOLLOW", "shown" if find("Dance along") else "missing")
+    if tap("Camera coach"): pass
+    if tap("Start dancing"):
+        time.sleep(12); shot("follow-dancing"); tap("I'm done"); time.sleep(3); shot("follow-result")
+        print("FOLLOW RESULT", "shown" if find("Energy score") or find("couldn't see you") else "missing")
     print("YOUTUBE TEMPO", "ok" if find("beats a minute") else "none")
     print("YOUTUBE STEPS", "shown" if find("Steps for this song") else "missing")
     if tap("Make my dance and start"):
