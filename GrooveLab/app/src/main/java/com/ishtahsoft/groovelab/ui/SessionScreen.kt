@@ -1,6 +1,9 @@
 package com.ishtahsoft.groovelab.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -124,8 +127,9 @@ fun SessionScreen(
                 if (useCamera && scorer.counted > 0) {
                     val stars = PoseCoach.stars(scorer.average)
                     progress.recordDance(routine.id, stars, secs)
-                    val score = (scorer.average * 100).toInt()
-                    teacher.say("Finished! You scored $score. " + (scorer.mainTip()?.let { "Next time, $it." } ?: "Brilliant dancing!"))
+                    val words = report?.lines?.take(3)?.joinToString(" ")
+                        ?: (scorer.mainTip()?.let { "Next time, $it." } ?: "Brilliant dancing!")
+                    teacher.say("Finished! ${PoseCoach.praise(scorer.average)} $words")
                 } else if (!useCamera) {
                     teacher.say("Finished! Great dancing. How did it go?")
                 } else {
@@ -257,7 +261,8 @@ fun SessionScreen(
                         modifier = Modifier.padding(top = 4.dp))
                 }
             }
-            Phase.DONE -> DoneCard(useCamera, scorer, selfStars, hasReport = report != null, onReport = { showReport = true }, onRate = { s ->
+            Phase.DONE -> DoneCard(useCamera, scorer, selfStars, report?.lines.orEmpty(), aiTips, aiLoading,
+                hasReport = report != null, onReport = { showReport = true }, onRate = { s ->
                 selfStars = s
                 progress.recordDance(routine.id, s, (System.currentTimeMillis() - startedAt) / 1000)
             }, onAgain = { phase = Phase.READY }, onExit = onExit)
@@ -266,15 +271,33 @@ fun SessionScreen(
 }
 
 @Composable
-private fun DoneCard(useCamera: Boolean, scorer: CountScorer, selfStars: Int, hasReport: Boolean, onReport: () -> Unit, onRate: (Int) -> Unit, onAgain: () -> Unit, onExit: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun DoneCard(useCamera: Boolean, scorer: CountScorer, selfStars: Int, notes: List<String>, aiTips: List<String>?, aiLoading: Boolean, hasReport: Boolean, onReport: () -> Unit, onRate: (Int) -> Unit, onAgain: () -> Unit, onExit: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         if (useCamera && scorer.counted > 0) {
             val score = (scorer.average * 100).toInt()
             val stars = PoseCoach.stars(scorer.average)
             Text("★".repeat(stars) + "☆".repeat(3 - stars), fontSize = 40.sp, color = Gold)
             Text("Score: $score", fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text(PoseCoach.praise(scorer.average), color = Lime, fontSize = 18.sp)
-            scorer.mainTip()?.let { Text("Coach's tip: $it", color = Cyan, textAlign = TextAlign.Center) }
+            if (notes.isEmpty()) scorer.mainTip()?.let { Text("Coach's tip: $it", color = Cyan, textAlign = TextAlign.Center) }
+            if (notes.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(16.dp))
+                    .background(Card).padding(12.dp)) {
+                    Text("What ${com.ishtahsoft.groovelab.data.Coach.name} noticed", fontWeight = FontWeight.Bold, color = Cyan)
+                    notes.forEach { Text("• $it", modifier = Modifier.padding(vertical = 2.dp)) }
+                }
+            }
+            if (aiLoading || aiTips != null) {
+                Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(16.dp))
+                    .background(Cyan.copy(alpha = 0.15f)).padding(12.dp)) {
+                    Text("✨ AI tips for next time", fontWeight = FontWeight.Bold, color = Cyan)
+                    if (aiTips == null) Text("Thinking about your dance…", color = Color.White.copy(alpha = 0.7f))
+                    else aiTips.forEach { Text("• $it", modifier = Modifier.padding(vertical = 2.dp)) }
+                }
+            }
         } else if (useCamera) {
             Text("I couldn't see you clearly. Stand back so your whole body fits on the screen.", textAlign = TextAlign.Center)
         } else if (selfStars == 0) {
@@ -291,7 +314,7 @@ private fun DoneCard(useCamera: Boolean, scorer: CountScorer, selfStars: Int, ha
         if (hasReport) {
             Button(onClick = onReport, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night),
-            ) { Text("🤖 See my AI dance report", fontSize = 18.sp) }
+            ) { Text("🤖 See my full AI report and replay", fontSize = 18.sp) }
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

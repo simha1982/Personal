@@ -75,7 +75,8 @@ fun PracticeReportView(report: Report, frames: List<RecFrame>, targetAt: (Float)
                 Text("${l.side.replaceFirstChar { it.uppercase() }} ${l.label}", Modifier.width(140.dp), fontSize = 14.sp)
                 LinearProgressIndicator(progress = { v }, modifier = Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)),
                     color = if (v >= 0.75f) Lime else if (v >= 0.55f) Gold else Pink)
-                Text(" ${(v * 100).toInt()}%", fontSize = 13.sp)
+                Text(" " + verdict(v), fontSize = 13.sp, modifier = Modifier.width(92.dp),
+                    color = if (v >= 0.75f) Lime else if (v >= 0.55f) Gold else Pink)
             }
         }
         if (report.moves.isNotEmpty()) {
@@ -86,7 +87,7 @@ fun PracticeReportView(report: Report, frames: List<RecFrame>, targetAt: (Float)
                 Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp))
                     .background(Night.copy(alpha = 0.5f)).padding(10.dp)) {
                     Text("${m.name}  " + "★".repeat(stars) + "☆".repeat(3 - stars), fontWeight = FontWeight.Bold)
-                    m.tip?.let { Text(it, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp) }
+                    Text(moveWords(m.score, m.tip), color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
                 }
             }
         }
@@ -158,4 +159,18 @@ private fun Skeleton(f: RecFrame, modifier: Modifier) {
         }
         if (pts[0].visible >= 0.5f) drawCircle(Lime, size.minDimension * 0.06f, p(0))
     }
+}
+
+private fun verdict(v: Float) = when { v >= 0.85f -> "Perfect"; v >= 0.75f -> "Great"; v >= 0.55f -> "Good"; else -> "Needs work" }
+
+/** A sentence about one move, so the child gets words and not only stars. */
+private fun moveWords(score: Float, tip: String?): String {
+    val s = (score * 1.15f).coerceAtMost(1f)
+    val head = when {
+        s >= 0.85f -> "Beautiful! You danced this one just like the teacher."
+        s >= 0.7f -> "Nicely done. A little more practice and it'll be perfect."
+        s >= 0.5f -> "Good try. You have the idea, now make the shapes clearer."
+        else -> "This one is tricky. Watch the teacher slowly, then try again."
+    }
+    return if (tip != null && s < 0.85f) "$head Tip: $tip." else head
 }
