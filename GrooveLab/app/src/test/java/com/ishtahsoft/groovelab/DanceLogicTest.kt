@@ -174,3 +174,29 @@ class TopSongsTest {
         assertEquals("us", com.ishtahsoft.groovelab.data.TopSongs.code("Other"))
     }
 }
+
+class PerformanceAnalyzerTest {
+    private fun seenOf(p: Pose) = SeenAngles(p.lUp, p.lFo, p.rUp, p.rFo, p.lTh, p.lSh, p.rTh, p.rSh)
+
+    @Test fun findsLateDancerAndGoodScore() {
+        val routine = Routines.all.first()
+        val tl = Timeline(routine)
+        val frames = mutableListOf<com.ishtahsoft.groovelab.coach.RecFrame>()
+        var b = COUNT_IN.toFloat() + 0.5f
+        while (b < tl.totalBeats - 1) {
+            // The dancer copies the pose a quarter beat late.
+            frames += com.ishtahsoft.groovelab.coach.RecFrame(b, seenOf(tl.pose(b - 0.25f)), emptyList(), 0.56f)
+            b += 0.1f
+        }
+        val r = com.ishtahsoft.groovelab.coach.PerformanceAnalyzer.analyze(
+            frames, { tl.pose(it) }, { tl.at(it).move?.name }, 120,
+        )!!
+        assertTrue("offset ${r.offsetMs}", r.offsetMs in 90..160)
+        assertTrue("score ${r.score}", r.score > 0.9f)
+        assertTrue(r.lines.first().contains("late"))
+    }
+
+    @Test fun tooFewFramesGivesNoReport() {
+        assertEquals(null, com.ishtahsoft.groovelab.coach.PerformanceAnalyzer.analyze(emptyList(), { Pose() }, { null }, 100))
+    }
+}

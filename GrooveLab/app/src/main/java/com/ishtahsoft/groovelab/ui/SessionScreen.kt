@@ -45,7 +45,10 @@ import com.ishtahsoft.groovelab.audio.BeatClock
 import com.ishtahsoft.groovelab.coach.Check
 import com.ishtahsoft.groovelab.coach.CountScorer
 import com.ishtahsoft.groovelab.coach.Limb
+import com.ishtahsoft.groovelab.coach.PerformanceAnalyzer
 import com.ishtahsoft.groovelab.coach.PoseCoach
+import com.ishtahsoft.groovelab.coach.PracticeRecorder
+import com.ishtahsoft.groovelab.coach.Report
 import com.ishtahsoft.groovelab.coach.Teacher
 import com.ishtahsoft.groovelab.dance.COUNT_IN
 import com.ishtahsoft.groovelab.dance.Moves
@@ -73,6 +76,9 @@ fun SessionScreen(
     val engine = remember { makeClock() }
     val timeline = remember(routine) { Timeline(routine) }
     val scorer = remember { CountScorer() }
+    val recorder = remember { PracticeRecorder() }
+    var report by remember { mutableStateOf<Report?>(null) }
+    var showReport by remember { mutableStateOf(false) }
     var phase by remember { mutableStateOf(Phase.READY) }
     var beat by remember { mutableFloatStateOf(0f) }
     var feedback by remember { mutableStateOf("") }
@@ -96,6 +102,13 @@ fun SessionScreen(
                 Usage.event("dance_finish", mapOf("kind" to Usage.kind(routine.id), "camera" to useCamera))
                 if (useCamera && scorer.counted > 0) Usage.event("camera_score", mapOf("stars" to PoseCoach.stars(scorer.average)))
                 val secs = (System.currentTimeMillis() - startedAt) / 1000
+                if (useCamera) {
+                    report = PerformanceAnalyzer.analyze(
+                        recorder.frames, { b -> timeline.pose(b).mirrored() },
+                        { b -> timeline.at(b).takeIf { !it.countIn && !it.finished }?.move?.name }, routine.bpm,
+                    )
+                    report?.let { Usage.event("ai_report", mapOf("stars" to it.stars)) }
+                }
                 if (useCamera && scorer.counted > 0) {
                     val stars = PoseCoach.stars(scorer.average)
                     progress.recordDance(routine.id, stars, secs)
@@ -132,6 +145,14 @@ fun SessionScreen(
     // The target pose on screen: the dancer is mirrored so children copy it like a mirror.
     val target = timeline.pose(beat).mirrored()
 
+    val r = report
+    if (showReport && r != null) {
+        Box(Modifier.fillMaxSize().padding(12.dp)) {
+            PracticeReportView(r, recorder.frames, { b -> timeline.pose(b).mirrored() }, routine.bpm) { showReport = false }
+        }
+        return
+    }
+
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { stopAll(); onExit() }) { Icon(Icons.Filled.Close, "Close") }
@@ -153,7 +174,9 @@ fun SessionScreen(
                         onFrame = { f ->
                             if (phase != Phase.DANCING || pos.countIn || pos.finished) return@CameraCoachView
                             val pts = f.points ?: run { feedback = "Step back so I can see all of you"; return@CameraCoachView }
-                            val seen = PoseCoach.seen(pts, f.image.width.toFloat() / f.image.height) ?: return@CameraCoachView
+                            val aspect = f.image.width.toFloat() / f.image.height
+                            val seen = PoseCoach.seen(pts, aspect) ?: return@CameraCoachView
+                            recorder.add(beat, seen, pts, aspect)
                             // Compare with the pose for the nearest count (dancers may be a bit late).
                             val key = floor(beat + 0.2f).toInt()
                             val p = timeline.at(key.toFloat())
@@ -201,7 +224,7 @@ fun SessionScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = {
-                    scorer.reset(); feedback = ""; spokenCount = -1
+                    scorer.reset(); recorder.reset(); report = null; showReport = false; feedback = ""; spokenCount = -1
                     engine.start()
                     startedAt = System.currentTimeMillis()
                     phase = Phase.DANCING
@@ -222,7 +245,7 @@ fun SessionScreen(
                         modifier = Modifier.padding(top = 4.dp))
                 }
             }
-            Phase.DONE -> DoneCard(useCamera, scorer, selfStars, onRate = { s ->
+            Phase.DONE -> DoneCard(useCamera, scorer, selfStars, hasReport = report != null, onReport = { showReport = true }, onRate = { s ->
                 selfStars = s
                 progress.recordDance(routine.id, s, (System.currentTimeMillis() - startedAt) / 1000)
             }, onAgain = { phase = Phase.READY }, onExit = onExit)
@@ -231,7 +254,7 @@ fun SessionScreen(
 }
 
 @Composable
-private fun DoneCard(useCamera: Boolean, scorer: CountScorer, selfStars: Int, onRate: (Int) -> Unit, onAgain: () -> Unit, onExit: () -> Unit) {
+private fun DoneCard(useCamera: Boolean, scorer: CountScorer, selfStars: Int, hasReport: Boolean, onReport: () -> Unit, onRate: (Int) -> Unit, onAgain: () -> Unit, onExit: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (useCamera && scorer.counted > 0) {
             val score = (scorer.average * 100).toInt()
@@ -252,6 +275,11 @@ private fun DoneCard(useCamera: Boolean, scorer: CountScorer, selfStars: Int, on
         } else {
             Text("★".repeat(selfStars) + "☆".repeat(3 - selfStars), fontSize = 40.sp, color = Gold)
             Text("Saved! Keep dancing every day for a streak.")
+        }
+        if (hasReport) {
+            Button(onClick = onReport, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night),
+            ) { Text("🤖 See my AI dance report", fontSize = 18.sp) }
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
