@@ -179,7 +179,12 @@ private fun App() {
                     val yt = ytDance!!
                     BackHandler { yt.close(); ytDance = null; version++ }
                     LaunchedEffect(yt) { Usage.screen("YouTubeDance") }
-                    com.ishtahsoft.groovelab.ui.YouTubeDanceScreen(yt, progress, teacher, onLearn = { openMove = it }) { yt.close(); ytDance = null; version++ }
+                    androidx.compose.runtime.key(yt.song.id) { com.ishtahsoft.groovelab.ui.YouTubeDanceScreen(yt, progress, teacher, onLearn = { openMove = it },
+                        onNext = {
+                            val list = com.ishtahsoft.groovelab.data.YouTubePicks.forStyle(context, yt.style)
+                            val i = list.indexOfFirst { it.id == yt.song.id }
+                            list.getOrNull(i + 1)?.let { n -> yt.close(); ytDance = com.ishtahsoft.groovelab.ui.YtSession(context, n, yt.style) }
+                        }) { yt.close(); ytDance = null; version++ } }
                 }
                 else -> when (tab) {
                     Tab.LEARN -> LearnTab(progress, learned) { openMove = it }

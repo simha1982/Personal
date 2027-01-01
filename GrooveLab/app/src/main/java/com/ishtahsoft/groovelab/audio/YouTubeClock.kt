@@ -110,6 +110,17 @@ class YouTubeClock(private val player: YouTubePlayer, private val beatMs: Double
 object TapTempo {
     data class Result(val bpm: Double, val firstBeatMs: Double)
 
+    /** When the song's tempo is known, taps only need to find where the beats fall. */
+    fun fitPhase(taps: List<Double>, bpm: Double): Result? {
+        if (taps.size < 2) return null
+        val b = 60_000.0 / bpm
+        // Average the taps' positions within a beat, as angles so 0.95 and 0.05 average to 0.
+        var sx = 0.0; var sy = 0.0
+        for (t in taps) { val a = 2 * Math.PI * (((t % b) + b) % b) / b; sx += Math.cos(a); sy += Math.sin(a) }
+        val a = Math.atan2(sy, sx).let { if (it < 0) it + 2 * Math.PI else it }
+        return Result(bpm, a / (2 * Math.PI) * b)
+    }
+
     fun fit(taps: List<Double>): Result? {
         if (taps.size < 5) return null
         val gaps = taps.zipWithNext { a, b -> b - a }.filter { it in 250.0..1500.0 }

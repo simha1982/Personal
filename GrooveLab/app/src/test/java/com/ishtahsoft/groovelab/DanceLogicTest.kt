@@ -239,3 +239,13 @@ class YouTubeTest {
         assertTrue(m["bollywood"]!!.isEmpty())
     }
 }
+
+class TapPhaseTest {
+    @Test fun phaseFromKnownTempo() {
+        // 120 BPM (500 ms), beats at 480 + 500k ms, taps wobble around them.
+        val taps = listOf(980.0 + 20, 1480.0 - 15, 1980.0 + 5, 2480.0 - 10)
+        val r = com.ishtahsoft.groovelab.audio.TapTempo.fitPhase(taps, 120.0)!!
+        assertEquals(120.0, r.bpm, 0.001)
+        assertTrue("phase ${r.firstBeatMs}", kotlin.math.abs(r.firstBeatMs - 480.0) < 25)
+    }
+}

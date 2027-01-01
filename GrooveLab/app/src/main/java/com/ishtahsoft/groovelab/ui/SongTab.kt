@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -180,7 +181,8 @@ fun SongTab(
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("▶", color = Color(0xFFFF4E45), fontWeight = FontWeight.Black, modifier = Modifier.width(28.dp))
+                    YtThumb(song.id)
+                    Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(song.title, fontWeight = FontWeight.Bold, maxLines = 2)
                         val secs = song.secs
@@ -278,5 +280,23 @@ fun SongTab(
         }
         Text("Songs from your phone stay on your phone. They are never uploaded.", fontSize = 12.sp,
             color = Color.White.copy(alpha = 0.5f))
+    }
+}
+
+
+/** The video's thumbnail with a play mark, so children can see it's a video song. */
+@Composable
+private fun YtThumb(id: String) {
+    var bmp by remember(id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(id) { bmp = com.ishtahsoft.groovelab.data.YtThumbs.load(id) }
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(width = 112.dp, height = 63.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black),
+        contentAlignment = Alignment.Center,
+    ) {
+        bmp?.let {
+            androidx.compose.foundation.Image(it.asImageBitmap(), contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+        Text("▶", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
     }
 }

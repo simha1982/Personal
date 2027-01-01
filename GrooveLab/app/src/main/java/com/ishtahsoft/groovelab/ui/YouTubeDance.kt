@@ -71,13 +71,16 @@ class YtSession(context: android.content.Context, val song: YtSong, val style: D
 }
 
 @Composable
-fun YouTubeDanceScreen(yt: YtSession, progress: Progress, teacher: Teacher, onLearn: (Move) -> Unit, onExit: () -> Unit) {
+fun YouTubeDanceScreen(yt: YtSession, progress: Progress, teacher: Teacher, onLearn: (Move) -> Unit, onNext: (() -> Unit)? = null, onExit: () -> Unit) {
     val song = yt.song; val style = yt.style; val player = yt.player
     var err by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(player) { while (true) { err = player.error; delay(500) } }
 
     val taps = yt.taps
     var go by remember { mutableIntStateOf(0) }
+    // Guru already knows some songs' tempo: then a few taps only find where the beat falls.
+    val known = song.bpm?.let { if (it > 140) it / 2 else it }
+    val need = if (known != null) 4 else 6
     val dance = remember(yt.tempo, song.id, style) {
         val t = yt.tempo ?: return@remember null
         val beatMs = 60_000.0 / t.bpm
@@ -100,8 +103,10 @@ fun YouTubeDanceScreen(yt: YtSession, progress: Progress, teacher: Teacher, onLe
             AndroidView(factory = { (player.view.parent as? android.view.ViewGroup)?.removeView(player.view); player.view }, modifier = Modifier.fillMaxSize())
         }
         err?.let {
-            Text("This video can't play here right now (YouTube code $it). Please pick another song.", color = Pink,
-                modifier = Modifier.padding(12.dp))
+            Column(Modifier.padding(12.dp)) {
+                Text("This video can't play here right now (YouTube code $it).", color = Pink)
+                if (onNext != null) Button(onClick = onNext, modifier = Modifier.padding(top = 6.dp)) { Text("▶ Try the next song") }
+            }
         }
 
         val t = yt.tempo
@@ -121,19 +126,18 @@ fun YouTubeDanceScreen(yt: YtSession, progress: Progress, teacher: Teacher, onLe
                             if (taps.isNotEmpty() && now - taps.last() > 2000) taps.clear()
                             taps.add(now)
                             if (taps.size > 16) taps.removeAt(0)
-                            yt.tempo = TapTempo.fit(taps)
+                            yt.tempo = if (known != null) TapTempo.fitPhase(taps, known) else TapTempo.fit(taps)
                         },
                         modifier = Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(24.dp)),
                     ) { Text(if (taps.isEmpty()) "👏 Tap on the beat" else "👏 ${taps.size}", fontSize = 26.sp, fontWeight = FontWeight.Black) }
                     Spacer(Modifier.height(8.dp))
                     Text(
                         when {
-                            t == null -> "Tap at least 8 times so I can feel the beat."
-                            taps.size < 8 -> "Good! Keep tapping… ${t.bpm.toInt()} beats a minute."
+                            t == null || taps.size < need -> "Tap ${need - taps.size} more times on the beat so I can feel it."
                             else -> "Got it: ${t.bpm.toInt()} beats a minute!"
                         }, color = Gold,
                     )
-                    if (dance != null && taps.size >= 8) {
+                    if (dance != null && taps.size >= need) {
                         Spacer(Modifier.height(12.dp))
                         Text("Steps for this song (${dance.uniqueMoves.size})", fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
                         Text("Guru picked these ${style.label} steps to fit this song's beat. Learn each one, then dance with the video.",
@@ -161,7 +165,7 @@ fun YouTubeDanceScreen(yt: YtSession, progress: Progress, teacher: Teacher, onLe
                         FilterChip(selected = yt.slow, onClick = { yt.slow = true }, label = { Text("🐢 Slow practice") })
                     }
                     Spacer(Modifier.height(8.dp))
-                    Button(onClick = { player.pause(); go++ }, enabled = t != null && taps.size >= 8,
+                    Button(onClick = { player.pause(); go++ }, enabled = t != null && taps.size >= need,
                         modifier = Modifier.fillMaxWidth()) { Text("Make my dance and start", fontSize = 18.sp) }
                     Spacer(Modifier.height(8.dp))
                     Text("The song plays in YouTube's player. Guru never downloads or records it.",
