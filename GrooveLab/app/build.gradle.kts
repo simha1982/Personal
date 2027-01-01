@@ -13,8 +13,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // CI passes the run number so every build gets a higher version code.
-        versionCode = (System.getenv("VERSION_CODE") ?: "4").toInt()
-        versionName = "1.3"
+        versionCode = (System.getenv("VERSION_CODE") ?: "5").toInt()
+        versionName = "1.4"
     }
 
     signingConfigs {
