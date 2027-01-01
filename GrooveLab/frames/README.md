@@ -11,3 +11,5 @@
   - Made from `thumka.jpg` with the Space prithivMLmods/Qwen-Image-Edit-2511-LoRAs-Fast, LoRA "Ultra-Realistic-Portrait", 4 steps, seed 7. About 8-24 s each, no watermark.
   - They turn the drawn teacher into a photo-real woman, with the same outfit and pose family.
   - The official Qwen/Qwen-Image-Edit-2511 Space still refuses the job: it asks for 360 s of GPU, more than the free account may use.
+
+- `thumka_real_moving.mp4`: the photo-real `thumka_1.png` animated with `thumka_driving.mp4`, Pose Retarget, Low Res, 1 s (31 s of GPU time). The moves are right but the picture is blurry. After this, the free daily quota was used up; it resets about 09:20 UTC on 2 Jan.
