@@ -109,13 +109,19 @@ fun LearnTab(progress: Progress, learned: Set<String>, onOpen: (Move) -> Unit) {
                     }
                 }
                 Text(style.about, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(top = 6.dp))
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TeacherPortrait(style, Modifier.size(96.dp, 140.dp).clip(RoundedCornerShape(16.dp)))
+                    Spacer(Modifier.width(12.dp))
+                    Text("${Coach.persona.greeting} I'm ${Coach.name}, your ${style.label} teacher.",
+                        fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                }
                 if (firstToLearn != null) {
                     Row(
                         Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp))
                             .background(Cyan.copy(alpha = 0.15f)).clickable { onOpen(firstToLearn) }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(Coach.persona.emoji, fontSize = 26.sp)
+                        TeacherAvatar(style, 52.dp)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text("${Coach.name} suggests", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -291,7 +297,7 @@ fun MoveScreen(
                 .background(Cyan.copy(alpha = 0.15f)).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(Coach.persona.emoji, fontSize = 28.sp)
+            TeacherAvatar(move.style, 56.dp)
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(Coach.name, fontWeight = FontWeight.Bold, color = Cyan, fontSize = 13.sp)

@@ -2,6 +2,8 @@ package com.ishtahsoft.groovelab.data
 
 import android.content.Context
 import android.net.Uri
+import com.ishtahsoft.groovelab.dance.Moves
+import com.ishtahsoft.groovelab.dance.style
 import org.json.JSONObject
 import java.io.File
 
@@ -35,7 +37,8 @@ object MoveMedia {
             }
         }
         // Bundled videos: this country's teacher first (assets/moves/<region>/), then the shared set.
-        for (folder in listOf("moves/${Coach.persona.region}", "moves")) {
+        val style = runCatching { Moves.get(id).style }.getOrNull()
+        for (folder in TeacherPhotos.regions(style).map { "moves/$it" } + "moves") {
             runCatching {
                 val j = JSONObject(context.assets.open("$folder/$id.json").bufferedReader().readText())
                 context.assets.open("$folder/$id.mp4").close()

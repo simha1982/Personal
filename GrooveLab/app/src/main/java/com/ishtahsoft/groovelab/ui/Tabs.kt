@@ -204,7 +204,8 @@ fun AboutTab(
                 "language. It has no name, account, device ID or advertising ID, so it can't be linked to you. " +
                 "It is kept for 180 days, never shared or sold, and you can turn it off above.\n\n" +
                 "My Song shows popular songs by downloading Apple Music's public Top Songs chart for your " +
-                "country. Only the country code is in that request, nothing about you.",
+                "country. Only the country code is in that request, nothing about you.\n\n" +
+                "The teacher photos are made with AI. They show invented people, not real persons.",
         )
         Spacer(Modifier.height(16.dp))
         Text("All dance moves, routines and beats in Groove Guru are original and made for this app.",
