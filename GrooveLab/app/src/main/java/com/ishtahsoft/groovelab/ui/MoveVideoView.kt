@@ -50,6 +50,13 @@ fun MoveVideoView(
     val currentBeat by rememberUpdatedState(beat)
 
     LaunchedEffect(player, holdCount, bpm, loopCounts) {
+        if (!video.sync) {
+            // AI teacher clip: loop it as it is; slower while Guru is teaching the counts.
+            player.repeatMode = Player.REPEAT_MODE_ALL
+            player.playbackParameters = PlaybackParameters(if (holdCount != null) 0.6f else 1f)
+            player.play()
+            return@LaunchedEffect
+        }
         if (holdCount != null) {
             player.pause()
             // A moment after the beat, when the dancer has arrived in the position.

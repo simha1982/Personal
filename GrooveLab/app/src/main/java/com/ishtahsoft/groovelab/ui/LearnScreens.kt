@@ -279,6 +279,11 @@ fun MoveScreen(
             } else {
                 TeacherMove(move.id, if (playing) beat else idleBeat, pose, Modifier.fillMaxSize().padding(12.dp))
             }
+            if (video != null && useVideo && video.ai) {
+                Text("AI-made video", fontSize = 11.sp, color = Color.White.copy(alpha = 0.7f),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
+                        .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
+            }
             if (showCount) {
                 Text("${countIndex + 1}", fontSize = 44.sp, fontWeight = FontWeight.Black, color = Gold,
                     modifier = Modifier.padding(16.dp))
@@ -287,7 +292,7 @@ fun MoveScreen(
 
         if (video != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                FilterChip(selected = useVideo, onClick = { useVideo = true }, label = { Text("📹 Real dancer") })
+                FilterChip(selected = useVideo, onClick = { useVideo = true }, label = { Text(if (video.ai) "🎬 Moving teacher" else "📹 Real dancer") })
                 FilterChip(selected = !useVideo, onClick = { useVideo = false }, label = { Text("Photo") })
             }
         }

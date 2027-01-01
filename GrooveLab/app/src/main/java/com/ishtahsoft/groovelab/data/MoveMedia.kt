@@ -11,7 +11,12 @@ import java.io.File
  * A real dancer's video of one move, filmed to the app's beat. [startMs] is where count 1 lands;
  * each later count is one beat at [bpm] after it.
  */
-data class MoveVideo(val uri: Uri, val bpm: Int, val startMs: Long, val bundled: Boolean) {
+data class MoveVideo(
+    val uri: Uri, val bpm: Int, val startMs: Long, val bundled: Boolean,
+    /** False for AI-made clips: they show the move but aren't filmed to a beat, so they just loop. */
+    val sync: Boolean = true,
+    val ai: Boolean = false,
+) {
     val beatMs: Double get() = 60_000.0 / bpm
     fun countMs(count: Int): Long = startMs + (count * beatMs).toLong()
 }
@@ -42,7 +47,8 @@ object MoveMedia {
             runCatching {
                 val j = JSONObject(context.assets.open("$folder/$id.json").bufferedReader().readText())
                 context.assets.open("$folder/$id.mp4").close()
-                return MoveVideo(Uri.parse("asset:///$folder/$id.mp4"), j.getInt("bpm"), j.getLong("startMs"), bundled = true)
+                return MoveVideo(Uri.parse("asset:///$folder/$id.mp4"), j.getInt("bpm"), j.getLong("startMs"), bundled = true,
+                    sync = j.optBoolean("sync", true), ai = j.optBoolean("ai", false))
             }
         }
         return null
