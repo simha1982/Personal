@@ -32,6 +32,28 @@ object TeacherPhotos {
         return null
     }
 
+    /**
+     * Flipbook frames for a move: assets/poses/<region>/<moveId>@<k>.jpg shows key pose k. Missing
+     * frames use the move's main photo. Null when the move has no extra frames at all.
+     */
+    fun frames(context: Context, moveId: String, style: DanceStyle?, count: Int): List<Bitmap?>? {
+        val base = pose(context, moveId, style)
+        var any = false
+        val list = (0 until count).map { k ->
+            var found: Bitmap? = null
+            for (r in regions(style)) {
+                val path = "poses/$r/$moveId@$k.jpg"
+                found = cache.getOrPut(path) {
+                    runCatching { context.assets.open(path).use { BitmapFactory.decodeStream(it) } }.getOrNull()
+                }
+                if (found != null) break
+            }
+            if (found != null) any = true
+            found ?: base
+        }
+        return if (any) list else null
+    }
+
     fun photo(context: Context, style: DanceStyle?): Bitmap? {
         for (r in regions(style)) {
             val path = "teachers/$r.jpg"

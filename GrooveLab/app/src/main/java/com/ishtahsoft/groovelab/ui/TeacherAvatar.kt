@@ -60,17 +60,34 @@ fun TeacherPortrait(style: DanceStyle?, modifier: Modifier) {
 @Composable
 fun TeacherMove(moveId: String?, beat: Float, pose: Pose, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val move = remember(moveId) { moveId?.let { id -> runCatching { Moves.get(id) }.getOrNull() } }
     val bmp = remember(moveId, Coach.persona.region) {
-        val st = moveId?.let { id -> runCatching { Moves.get(id).style }.getOrNull() }
+        val st = move?.style
         moveId?.let { TeacherPhotos.pose(context, it, st) } ?: TeacherPhotos.photo(context, st)
     }
+    // Flipbook: when the move has a photo per key pose, show the one closest to the pose now.
+    val frames = remember(moveId, Coach.persona.region) {
+        move?.let { m -> TeacherPhotos.frames(context, m.id, m.style, m.frames.size) }
+    }
     if (bmp == null) { StickDancer(pose, modifier); return }
+    val shown = if (frames != null && move != null) {
+        val k = move.frames.indices.minByOrNull { i ->
+            val f = move.frames[i]
+            minOf(poseDistance(f, pose), poseDistance(f.mirrored(), pose))
+        } ?: 0
+        frames[k] ?: bmp
+    } else bmp
     // A small bounce on each beat so the picture feels alive and shows the rhythm.
     val phase = beat - floor(beat)
     val bounce = 1f + 0.035f * exp(-phase * 6f)
     Image(
-        bmp.asImageBitmap(), contentDescription = "${Coach.name} showing the move (AI-made picture)",
+        shown.asImageBitmap(), contentDescription = "${Coach.name} showing the move (AI-made picture)",
         contentScale = ContentScale.Fit,
         modifier = modifier.graphicsLayer { scaleX = bounce; scaleY = bounce; transformOrigin = TransformOrigin(0.5f, 1f) },
     )
 }
+
+internal fun poseDistance(a: Pose, b: Pose): Float =
+    kotlin.math.abs(a.lUp - b.lUp) + kotlin.math.abs(a.lFo - b.lFo) + kotlin.math.abs(a.rUp - b.rUp) +
+        kotlin.math.abs(a.rFo - b.rFo) + kotlin.math.abs(a.lTh - b.lTh) + kotlin.math.abs(a.rTh - b.rTh) +
+        kotlin.math.abs(a.torso - b.torso) + 100f * kotlin.math.abs(a.x - b.x)
