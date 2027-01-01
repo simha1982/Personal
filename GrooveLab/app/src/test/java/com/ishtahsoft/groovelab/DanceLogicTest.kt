@@ -209,9 +209,11 @@ class FreeSongsTest {
             {"id":"c","title":"Kill the Lights","creator":"C","license":"cc0","url":"https://x/c.mp3","duration":180000},
             {"id":"d","title":"Tiny Jingle","creator":"D","license":"cc0","url":"https://x/d.mp3","duration":20000},
             {"id":"e","title":"Grown-up Song","creator":"E","license":"by","url":"https://x/e.mp3","duration":180000,"mature":true},
-            {"id":"f","title":"Folk Joy","creator":"F","license":"cc0","url":"https://x/f.mp3","duration":200000}]}"""
+            {"id":"f","title":"Folk Joy","creator":"F","license":"cc0","url":"https://x/f.mp3","duration":200000},
+            {"id":"g","title":"Bollywood Snuff Movie","creator":"G","license":"by-sa","url":"https://x/g","filetype":"mp32","duration":90000},
+            {"id":"h","title":"Bollywood","creator":"H","license":"by-sa","license_version":"3.0","url":"https://x/h","filetype":"mp32","duration":275000}]}"""
         val songs = com.ishtahsoft.groovelab.data.FreeSongs.parse(json)
-        assertEquals(listOf("Sunny Dance", "Folk Joy"), songs.map { it.title })
+        assertEquals(listOf("Sunny Dance", "Folk Joy", "Bollywood"), songs.map { it.title })
         assertEquals("CC BY 4.0", songs[0].license)
         assertEquals("CC0 (public domain)", songs[1].license)
     }

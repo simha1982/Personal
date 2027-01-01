@@ -35,19 +35,21 @@ object FreeSongs {
     private val OK_LICENSES = setOf("cc0", "pdm", "by", "by-sa")
     private val RUDE = Regex(
         "\\b(sex\\w*|f+u+c+k\\w*|sh[i1]t\\w*|b[i1]tch\\w*|ass|asshole|damn|hell|drunk|daru|kill\\w*|gun\\w*|" +
-            "drug\\w*|weed|beer|vodka|whisky|booty|nsfw|hate|death|dead|blood\\w*|satan\\w*|nazi\\w*)\\b",
+            "drug\\w*|weed|beer|vodka|whisky|booty|nsfw|hate|death|dead|blood\\w*|satan\\w*|nazi\\w*|snuff|" +
+            "mafia|murder\\w*|sexy|suicide|horror|zombie\\w*|gangsta\\w*|thug\\w*)\\b",
         RegexOption.IGNORE_CASE,
     )
 
-    fun query(style: DanceStyle): String = when (style) {
-        DanceStyle.BOLLYWOOD -> "bollywood"
-        DanceStyle.BHARATANATYAM, DanceStyle.KUCHIPUDI -> "carnatic"
-        DanceStyle.KATHAK -> "indian classical"
-        DanceStyle.BHANGRA -> "bhangra"
-        DanceStyle.FOLK -> "indian folk"
-        DanceStyle.HIPHOP -> "hip hop instrumental"
-        DanceStyle.FITNESS -> "workout dance"
-        DanceStyle.WESTERN -> "dance pop"
+    /** Search words per style; results from all of them are merged (strict licences leave few per word). */
+    fun queries(style: DanceStyle): List<String> = when (style) {
+        DanceStyle.BOLLYWOOD -> listOf("bollywood", "indian dance", "desi")
+        DanceStyle.BHARATANATYAM, DanceStyle.KUCHIPUDI -> listOf("carnatic", "veena", "indian classical")
+        DanceStyle.KATHAK -> listOf("kathak", "tabla", "sitar")
+        DanceStyle.BHANGRA -> listOf("bhangra", "punjabi", "dhol")
+        DanceStyle.FOLK -> listOf("indian folk", "garba", "folk dance")
+        DanceStyle.HIPHOP -> listOf("hip hop instrumental", "hip hop beat", "breakdance")
+        DanceStyle.FITNESS -> listOf("workout", "zumba", "latin dance")
+        DanceStyle.WESTERN -> listOf("dance pop", "happy pop", "disco")
     }
 
     private fun licenseLabel(l: String, v: String) = when (l) {
@@ -70,7 +72,8 @@ object FreeSongs {
             if (lic !in OK_LICENSES || o.optBoolean("mature", false)) continue
             if (title.isEmpty() || title.length > 80 || RUDE.containsMatchIn(title)) continue
             if (dur !in 60_000..360_000 || !url.startsWith("https://")) continue
-            if (type.isNotEmpty() && type !in setOf("mp3", "ogg", "wav", "m4a", "oga", "flac")) continue
+            // Jamendo reports "mp32" for normal MP3 streams; skip only formats Android can't play.
+            if (type in setOf("mid", "midi", "aiff", "aif", "wma")) continue
             val creator = o.optString("creator").trim().ifEmpty { "unknown artist" }
             if (RUDE.containsMatchIn(creator)) continue
             out += FreeSong(o.optString("id"), title, creator, licenseLabel(lic, o.optString("license_version")),
@@ -80,15 +83,17 @@ object FreeSongs {
     }
 
     suspend fun search(style: DanceStyle): List<FreeSong> = withContext(Dispatchers.IO) {
-        val q = URLEncoder.encode(query(style), "UTF-8")
-        val u = "https://api.openverse.org/v1/audio/?q=$q&license=cc0,pdm,by,by-sa&category=music&mature=false&page_size=20"
-        runCatching {
-            val conn = URL(u).openConnection() as HttpURLConnection
-            conn.connectTimeout = 8000; conn.readTimeout = 12000
-            conn.setRequestProperty("User-Agent", "GrooveGuru/1.3 (Android)")
-            try { if (conn.responseCode == 200) parse(conn.inputStream.bufferedReader().readText()) else emptyList() }
-            finally { conn.disconnect() }
-        }.getOrDefault(emptyList())
+        queries(style).flatMap { word ->
+            val q = URLEncoder.encode(word, "UTF-8")
+            val u = "https://api.openverse.org/v1/audio/?q=$q&license=cc0,pdm,by,by-sa&category=music&mature=false&page_size=20"
+            runCatching {
+                val conn = URL(u).openConnection() as HttpURLConnection
+                conn.connectTimeout = 8000; conn.readTimeout = 12000
+                conn.setRequestProperty("User-Agent", "GrooveGuru/1.3 (Android)")
+                try { if (conn.responseCode == 200) parse(conn.inputStream.bufferedReader().readText()) else emptyList() }
+                finally { conn.disconnect() }
+            }.getOrDefault(emptyList())
+        }.distinctBy { it.title.lowercase() }.take(12)
     }
 
     /** Downloads the song into the app's cache (at most 20 MB) and returns a file Uri. */
