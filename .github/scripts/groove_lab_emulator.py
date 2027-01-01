@@ -90,9 +90,33 @@ tap("Start", exact=True); time.sleep(8); shot("camera-dancing"); check("camera s
 time.sleep(10); shot("camera-later"); check("camera session 2")
 back(); back(); time.sleep(1)
 
-tap("My Song", exact=True); time.sleep(7); print("CHART", "shown" if find("Popular in") else "missing"); shot("my-song"); check("song tab")
-print("FREE SONGS", "shown" if find("Free ") else "missing", "| list" if find("\u25b6") else "| none")
-if tap("\u25b6", exact=True):
+tap("My Song", exact=True); time.sleep(7); shot("my-song"); check("song tab")
+print("YOUTUBE PICKS", "shown" if find("songs on YouTube") else "missing")
+# YouTube song: real video in YouTube's player, tap along, then dance.
+if tap("Bum Bum Bole"):
+    time.sleep(15); shot("youtube-player"); check("youtube open")
+    tap("Tap on the beat"); time.sleep(8); shot("youtube-playing")
+    p = find("Tap on the beat") or find("\U0001f44f")
+    if p:
+        for _ in range(10):
+            sh("shell", "input", "tap", str(p[0]), str(p[1])); time.sleep(0.55)
+    time.sleep(1); shot("youtube-tapped")
+    print("YOUTUBE TEMPO", "ok" if find("beats a minute") else "none")
+    print("YOUTUBE STEPS", "shown" if find("Steps for this song") else "missing")
+    if tap("Make my dance and start"):
+        time.sleep(2); tap("Start", exact=True); time.sleep(12); shot("youtube-dancing"); check("youtube dance")
+    back(); time.sleep(2)
+for _ in range(3):
+    if find("My Song", exact=True): break
+    back()
+# Free song: the rows sit under the "Free music" line.
+for _ in range(10):
+    q = find("Free music")
+    if q: break
+    sh("shell", "input", "swipe", "540", "1700", "540", "1000", "300"); time.sleep(0.8)
+shot("free-list")
+if q:
+    sh("shell", "input", "tap", "540", str(q[1] + 150)); results.append("OK   tap first free song")
     for _ in range(12):
         time.sleep(5)
         if find("Step 1"): break
@@ -103,8 +127,8 @@ if tap("\u25b6", exact=True):
         time.sleep(2); tap("Start", exact=True); time.sleep(10); shot("free-song-dancing"); check("free song dance")
         back(); time.sleep(1)
     for _ in range(4): sh("shell", "input", "swipe", "540", "700", "540", "1800", "250"); time.sleep(0.5)
-    tap("Choose a free song instead"); time.sleep(2)
-if tap("Pick a song"):
+    tap("Choose another song"); time.sleep(2)
+if tap("Have a song saved", scrolls=12):
     time.sleep(3)
     # The picker opens on "Recent", which is empty: open the side menu and go to Downloads.
     p = find("Show roots") or find("Open navigation drawer")
