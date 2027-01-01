@@ -42,7 +42,7 @@ object FreeSongs {
 
     /** Search words per style; results from all of them are merged (strict licences leave few per word). */
     fun queries(style: DanceStyle): List<String> = when (style) {
-        DanceStyle.BOLLYWOOD -> listOf("bollywood", "indian dance", "desi")
+        DanceStyle.BOLLYWOOD -> listOf("bollywood", "indian dance", "indian fusion")
         DanceStyle.BHARATANATYAM, DanceStyle.KUCHIPUDI -> listOf("carnatic", "veena", "indian classical")
         DanceStyle.KATHAK -> listOf("kathak", "tabla", "sitar")
         DanceStyle.BHANGRA -> listOf("bhangra", "punjabi", "dhol")
@@ -58,6 +58,9 @@ object FreeSongs {
         else -> "CC ${l.uppercase()} $v".trim()
     }
 
+    private fun unescape(s: String) = s.replace("&#039;", "'").replace("&#39;", "'").replace("&quot;", "\"")
+        .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+
     /** Pure parsing and filtering, so it can be tested. */
     fun parse(json: String): List<FreeSong> {
         val arr = JSONObject(json).optJSONArray("results") ?: return emptyList()
@@ -65,7 +68,7 @@ object FreeSongs {
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
             val lic = o.optString("license").lowercase()
-            val title = o.optString("title").trim()
+            val title = unescape(o.optString("title")).trim()
             val dur = o.optLong("duration", 0)
             val url = o.optString("url")
             val type = o.optString("filetype").lowercase()
@@ -74,7 +77,7 @@ object FreeSongs {
             if (dur !in 60_000..360_000 || !url.startsWith("https://")) continue
             // Jamendo reports "mp32" for normal MP3 streams; skip only formats Android can't play.
             if (type in setOf("mid", "midi", "aiff", "aif", "wma")) continue
-            val creator = o.optString("creator").trim().ifEmpty { "unknown artist" }
+            val creator = unescape(o.optString("creator")).trim().ifEmpty { "unknown artist" }
             if (RUDE.containsMatchIn(creator)) continue
             out += FreeSong(o.optString("id"), title, creator, licenseLabel(lic, o.optString("license_version")),
                 url, o.optString("foreign_landing_url"), dur)
