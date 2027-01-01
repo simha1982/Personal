@@ -87,7 +87,7 @@ fun YouTubeDanceScreen(yt: YtSession, progress: Progress, teacher: Teacher, onLe
         val beats = ((song.secs.coerceAtLeast(60) * 1000 - t.firstBeatMs) / beatMs).toInt()
         val phrases = (beats / 8 - 1).coerceIn(4, 40)
         val energy = List(phrases) { i -> if (i == 0) 0.2f else if (i % 4 < 2) 0.5f else 0.85f }
-        Choreographer.make(song.title, BeatInfo(t.bpm, t.firstBeatMs, energy), style, levelFor(progress.age))
+        Choreographer.make(song.title, BeatInfo(t.bpm, t.firstBeatMs, energy), style, levelFor(progress.age), song.moves)
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -111,7 +111,9 @@ fun YouTubeDanceScreen(yt: YtSession, progress: Progress, teacher: Teacher, onLe
 
         val t = yt.tempo
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            if (go > 0 && t != null && dance != null) {
+            if (song.follow) {
+                FollowAlong(yt, teacher)
+            } else if (go > 0 && t != null && dance != null) {
                 LaunchedEffect(go) { player.speed(if (yt.slow) 0.75 else 1.0); Usage.event("youtube_dance", mapOf("style" to style.name, "camera" to yt.camera, "slow" to yt.slow)) }
                 SessionScreen(dance.routine, yt.camera, { YouTubeClock(player, dance.beatMs, t.firstBeatMs) }, progress, teacher) { onExit() }
             } else {
@@ -140,7 +142,8 @@ fun YouTubeDanceScreen(yt: YtSession, progress: Progress, teacher: Teacher, onLe
                     if (dance != null && taps.size >= need) {
                         Spacer(Modifier.height(12.dp))
                         Text("Steps for this song (${dance.uniqueMoves.size})", fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
-                        Text("Guru picked these ${style.label} steps to fit this song's beat. Learn each one, then dance with the video.",
+                        Text(if (song.moves.isNotEmpty()) "This practice track is for exactly these steps. Learn them, then dance with the video."
+                            else "These are Guru's ${style.label} steps to this song's beat, not the dance from the film. Learn each one, then dance with the video.",
                             fontSize = 12.sp, color = Color.White.copy(alpha = 0.65f), modifier = Modifier.fillMaxWidth())
                         dance.uniqueMoves.forEachIndexed { i, m ->
                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
@@ -172,6 +175,78 @@ fun YouTubeDanceScreen(yt: YtSession, progress: Progress, teacher: Teacher, onLe
                         fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f), textAlign = TextAlign.Center)
                 }
             }
+        }
+    }
+}
+
+
+/**
+ * Dance along: a dancer in the video shows the song's real steps, so the child copies the video.
+ * With the camera on, Guru scores how well they keep moving (it can't see the video's dance).
+ */
+@Composable
+private fun FollowAlong(yt: YtSession, teacher: Teacher) {
+    val player = yt.player
+    var running by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<com.ishtahsoft.groovelab.coach.FollowCoach.Result?>(null) }
+    val coach = remember { mutableStateOf(com.ishtahsoft.groovelab.coach.FollowCoach()) }
+    var meter by remember { mutableStateOf(0f) }
+
+    fun finish() {
+        running = false
+        if (yt.camera) {
+            val r = coach.value.result()
+            result = r
+            teacher.say("Well done! " + r.lines.take(2).joinToString(" "))
+            Usage.event("follow_done", mapOf("stars" to r.stars))
+        } else teacher.say("Brilliant dancing! Want to try again with the camera coach?")
+    }
+    LaunchedEffect(running) {
+        while (running) { if (player.ended) finish(); delay(400) }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("👯 Dance along", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Text("The dancer in the video shows this song's steps. Copy them like a mirror! Use Slow practice to learn, then full speed.",
+            textAlign = TextAlign.Center, color = Color.White.copy(alpha = 0.8f))
+        Spacer(Modifier.height(8.dp))
+        if (!running) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !yt.camera, onClick = { yt.camera = false }, label = { Text("Just dance") })
+                FilterChip(selected = yt.camera, onClick = { yt.camera = true }, label = { Text("📷 Camera coach") })
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !yt.slow, onClick = { yt.slow = false }, label = { Text("Full speed") })
+                FilterChip(selected = yt.slow, onClick = { yt.slow = true }, label = { Text("🐢 Slow practice") })
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = {
+                result = null; coach.value = com.ishtahsoft.groovelab.coach.FollowCoach()
+                player.speed(if (yt.slow) 0.75 else 1.0); player.restart(); running = true
+                Usage.event("follow_start", mapOf("camera" to yt.camera, "slow" to yt.slow))
+            }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("▶ Start dancing", fontSize = 18.sp) }
+        } else {
+            Button(onClick = { player.pause(); finish() }, modifier = Modifier.fillMaxWidth()) { Text("■ I'm done") }
+        }
+        if (running && yt.camera) {
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
+                CameraPermissionGate {
+                    CameraCoachView(
+                        limbScores = emptyMap(),
+                        onFrame = { f -> coach.value.add(f.points, android.os.SystemClock.elapsedRealtime()); meter = coach.value.now },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Text(if (meter > 0.25f) "💃 Moving!" else "Keep moving!", color = if (meter > 0.25f) Lime else Gold,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopStart).padding(10.dp))
+            }
+        }
+        result?.let { r ->
+            Spacer(Modifier.height(12.dp))
+            Text("⭐".repeat(r.stars), fontSize = 28.sp)
+            Text("Energy score ${r.score}", fontWeight = FontWeight.Bold, color = Gold)
+            r.lines.forEach { Text("• $it", modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) }
         }
     }
 }

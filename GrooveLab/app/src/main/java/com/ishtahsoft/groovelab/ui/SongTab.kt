@@ -188,6 +188,8 @@ fun SongTab(
                         val secs = song.secs
                         Text("${song.channel} · ${secs / 60}:${"%02d".format(secs % 60)}", fontSize = 12.sp,
                             color = Color.White.copy(alpha = 0.6f), maxLines = 1)
+                        Text(if (song.follow) "👯 Dance along: the video shows the steps" else if (song.moves.isNotEmpty()) "🎯 Practice track for one step" else "Guru's steps to this beat",
+                            fontSize = 11.sp, color = if (song.follow) Lime else Color.White.copy(alpha = 0.5f))
                     }
                 }
             }

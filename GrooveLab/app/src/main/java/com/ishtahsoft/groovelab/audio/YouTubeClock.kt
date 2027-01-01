@@ -22,6 +22,7 @@ class YouTubePlayer(context: Context, val videoId: String) {
     @Volatile var playing = false; private set
     @Volatile var ready = false; private set
     @Volatile var error: Int? = null; private set
+    @Volatile var ended = false; private set
     private val main = Handler(Looper.getMainLooper())
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -40,8 +41,9 @@ class YouTubePlayer(context: Context, val videoId: String) {
     }
 
     private inner class Bridge {
-        @JavascriptInterface fun time(t: Double, isPlaying: Boolean) {
-            timeSec = t; timeAt = SystemClock.elapsedRealtime(); playing = isPlaying
+        @JavascriptInterface fun time(t: Double, state: Int) {
+            timeSec = t; timeAt = SystemClock.elapsedRealtime(); playing = state == 1
+            if (state == 0) ended = true else if (state == 1) ended = false
         }
         @JavascriptInterface fun onReady() { ready = true }
         @JavascriptInterface fun onError(code: Int) { error = code }
@@ -81,7 +83,7 @@ function onYouTubeIframeAPIReady(){
     playerVars:{playsinline:1,rel:0,modestbranding:1,origin:'$ORIGIN'},
     events:{onReady:function(){Guru.onReady();},onError:function(e){Guru.onError(e.data);}}});
   setInterval(function(){ if(player&&player.getCurrentTime){
-    Guru.time(player.getCurrentTime(), player.getPlayerState()==1);} },100);
+    Guru.time(player.getCurrentTime(), player.getPlayerState());} },100);
 }
 function guruPlay(){ if(player&&player.playVideo) player.playVideo(); }
 function guruPause(){ if(player&&player.pauseVideo) player.pauseVideo(); }

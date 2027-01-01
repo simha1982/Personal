@@ -23,7 +23,7 @@ data class SongDance(
 object Choreographer {
     private const val MAX_PHRASES = 32   // about 4 minutes at 120 BPM
 
-    fun make(title: String, info: BeatInfo, style: DanceStyle, maxLevel: Level): SongDance {
+    fun make(title: String, info: BeatInfo, style: DanceStyle, maxLevel: Level, only: List<String> = emptyList()): SongDance {
         // Keep counts at a comfortable speed: very fast songs are danced at half time.
         var bpm = info.bpm
         var phraseFactor = 1
@@ -31,7 +31,8 @@ object Choreographer {
         if (bpm < 65) { bpm *= 2; phraseFactor = 0 }
         val beatMs = 60_000.0 / bpm
 
-        val pool = movesFor(style).ifEmpty { Moves.all }
+        val fixed = only.mapNotNull { id -> Moves.all.firstOrNull { it.id == id } }
+        val pool = fixed.ifEmpty { movesFor(style).ifEmpty { Moves.all } }
         val easy = pool.filter { it.level == Level.BEGINNER }.ifEmpty { pool }
         val allowed = pool.filter { it.level <= maxLevel }.ifEmpty { easy }
         val mid = allowed.filter { it.level <= Level.INTERMEDIATE }.ifEmpty { easy }
