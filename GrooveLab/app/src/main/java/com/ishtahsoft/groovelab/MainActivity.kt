@@ -100,6 +100,7 @@ private fun App() {
     var tab by remember { mutableStateOf(Tab.LEARN) }
     var openMove by remember { mutableStateOf<Move?>(null) }
     var session by remember { mutableStateOf<SessionArgs?>(null) }
+    var ytDance by remember { mutableStateOf<com.ishtahsoft.groovelab.ui.YtSession?>(null) }
     var version by remember { mutableIntStateOf(0) }   // bumps to refresh progress views
     var learned by remember { mutableStateOf(progress.learned) }
     var voiceOn by remember { mutableStateOf(progress.voiceOn) }
@@ -174,6 +175,12 @@ private fun App() {
                         onBack = { openMove = null },
                     )
                 }
+                ytDance != null -> {
+                    val yt = ytDance!!
+                    BackHandler { yt.close(); ytDance = null; version++ }
+                    LaunchedEffect(yt) { Usage.screen("YouTubeDance") }
+                    com.ishtahsoft.groovelab.ui.YouTubeDanceScreen(yt, progress, teacher, onLearn = { openMove = it }) { yt.close(); ytDance = null; version++ }
+                }
                 else -> when (tab) {
                     Tab.LEARN -> LearnTab(progress, learned) { openMove = it }
                     Tab.SONG -> SongTab(
@@ -184,6 +191,7 @@ private fun App() {
                                 SongClock(context, info.uri, d.beatMs, info.beats.firstBeatMs)
                             }
                         },
+                        onYouTube = { song, st -> ytDance = com.ishtahsoft.groovelab.ui.YtSession(context, song, st) },
                     )
                     Tab.DANCE -> DanceTab(progress, version) { r, cam, style -> session = SessionArgs(r, cam, drums(r, style)) }
                     Tab.PROGRESS -> ProgressTab(progress, version)

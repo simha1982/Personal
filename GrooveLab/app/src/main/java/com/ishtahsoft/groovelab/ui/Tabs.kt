@@ -207,8 +207,9 @@ fun AboutTab(
                 "India: which screens, lessons and dances are used, the app version, Android version and " +
                 "language. It has no name, account, device ID or advertising ID, so it can't be linked to you. " +
                 "It is kept for 180 days, never shared or sold, and you can turn it off above.\n\n" +
-                "My Song shows popular songs by downloading Apple Music's public Top Songs chart for your " +
-                "country. Only the country code is in that request, nothing about you.\n\n" +
+                "YouTube songs on My Song are a list picked by Groove Guru. They play in YouTube's own player, " +
+                "so YouTube's terms and privacy policy apply while one plays (youtube.com/t/terms, " +
+                "policies.google.com/privacy), and YouTube may show ads. The app never downloads or records them.\n\n" +
                 "Free songs on My Song are found with Openverse (openverse.org); only the dance style word is sent " +
                 "in the search, nothing about you. The chosen song is downloaded to this phone to find its beat.\n\n" +
                 "The teacher photos are made with AI. They show invented people, not real persons.\n\n" +

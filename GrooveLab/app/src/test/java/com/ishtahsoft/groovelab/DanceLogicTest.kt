@@ -218,3 +218,24 @@ class FreeSongsTest {
         assertEquals("CC0 (public domain)", songs[1].license)
     }
 }
+
+class YouTubeTest {
+    @Test fun tapTempoFindsBeatAndPhase() {
+        // 100 BPM (600 ms), first beat at 250 ms, taps a little uneven.
+        val jitter = listOf(10.0, -15.0, 5.0, 20.0, -10.0, 0.0, 12.0, -8.0)
+        val taps = jitter.mapIndexed { i, j -> 250.0 + 600.0 * (i + 3) + j }
+        val r = com.ishtahsoft.groovelab.audio.TapTempo.fit(taps)!!
+        assertTrue("bpm ${r.bpm}", r.bpm in 97.0..103.0)
+        assertTrue("phase ${r.firstBeatMs}", kotlin.math.abs(r.firstBeatMs - 250.0) < 40)
+        assertNull(com.ishtahsoft.groovelab.audio.TapTempo.fit(listOf(0.0, 500.0)))
+    }
+
+    @Test fun picksParseAndDropBadIds() {
+        val json = """{"kuchipudi":[{"id":"abcdefghijk","title":"A","channel":"C","secs":200,"bpm":90},
+            {"id":"bad id","title":"B","channel":"C","secs":200,"bpm":null}],"bollywood":[]}"""
+        val m = com.ishtahsoft.groovelab.data.YouTubePicks.parse(json)
+        assertEquals(1, m["kuchipudi"]!!.size)
+        assertEquals(90.0, m["kuchipudi"]!![0].bpm!!, 0.01)
+        assertTrue(m["bollywood"]!!.isEmpty())
+    }
+}

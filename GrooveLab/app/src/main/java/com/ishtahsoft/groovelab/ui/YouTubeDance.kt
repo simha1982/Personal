@@ -1,0 +1,173 @@
+package com.ishtahsoft.groovelab.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.ishtahsoft.groovelab.dance.Move
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.ishtahsoft.groovelab.audio.TapTempo
+import com.ishtahsoft.groovelab.audio.YouTubeClock
+import com.ishtahsoft.groovelab.audio.YouTubePlayer
+import com.ishtahsoft.groovelab.coach.Teacher
+import com.ishtahsoft.groovelab.dance.DanceStyle
+import com.ishtahsoft.groovelab.data.Progress
+import com.ishtahsoft.groovelab.data.Usage
+import com.ishtahsoft.groovelab.data.YtSong
+import com.ishtahsoft.groovelab.data.levelFor
+import com.ishtahsoft.groovelab.song.BeatInfo
+import com.ishtahsoft.groovelab.song.Choreographer
+import kotlinx.coroutines.delay
+
+/**
+ * Dance to a YouTube song: the song plays in YouTube's own player at the top. The child taps
+ * along to the beat, Guru makes a dance for that tempo, then dances with the video.
+ */
+/** Kept by the app while a YouTube song is open, so a step lesson can be opened and closed. */
+class YtSession(context: android.content.Context, val song: YtSong, val style: DanceStyle) {
+    val player = YouTubePlayer(context, song.id)
+    val taps = mutableStateListOf<Double>()
+    var tempo by mutableStateOf<TapTempo.Result?>(null)
+    var camera by mutableStateOf(false)
+    var slow by mutableStateOf(false)
+    fun close() = player.release()
+}
+
+@Composable
+fun YouTubeDanceScreen(yt: YtSession, progress: Progress, teacher: Teacher, onLearn: (Move) -> Unit, onExit: () -> Unit) {
+    val song = yt.song; val style = yt.style; val player = yt.player
+    var err by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(player) { while (true) { err = player.error; delay(500) } }
+
+    val taps = yt.taps
+    var go by remember { mutableIntStateOf(0) }
+    val dance = remember(yt.tempo, song.id, style) {
+        val t = yt.tempo ?: return@remember null
+        val beatMs = 60_000.0 / t.bpm
+        val beats = ((song.secs.coerceAtLeast(60) * 1000 - t.firstBeatMs) / beatMs).toInt()
+        val phrases = (beats / 8 - 1).coerceIn(4, 40)
+        val energy = List(phrases) { i -> if (i == 0) 0.2f else if (i % 4 < 2) 0.5f else 0.85f }
+        Choreographer.make(song.title, BeatInfo(t.bpm, t.firstBeatMs, energy), style, levelFor(progress.age))
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
+            IconButton(onClick = onExit) { Icon(Icons.Filled.Close, "Close") }
+            Column(Modifier.weight(1f)) {
+                Text(song.title, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(song.channel + " · YouTube", fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f), maxLines = 1)
+            }
+        }
+        // YouTube's player, always visible, with its own controls.
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
+            AndroidView(factory = { (player.view.parent as? android.view.ViewGroup)?.removeView(player.view); player.view }, modifier = Modifier.fillMaxSize())
+        }
+        err?.let {
+            Text("This video can't play here right now. Please pick another song.", color = Pink,
+                modifier = Modifier.padding(12.dp))
+        }
+
+        val t = yt.tempo
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            if (go > 0 && t != null && dance != null) {
+                LaunchedEffect(go) { player.speed(if (yt.slow) 0.75 else 1.0); Usage.event("youtube_dance", mapOf("style" to style.name, "camera" to yt.camera, "slow" to yt.slow)) }
+                SessionScreen(dance.routine, yt.camera, { YouTubeClock(player, dance.beatMs, t.firstBeatMs) }, progress, teacher) { onExit() }
+            } else {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("1. Press play on the video.  2. Tap the big button on every beat, like clapping along.",
+                        textAlign = TextAlign.Center, color = Color.White.copy(alpha = 0.85f))
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            if (!player.playing) { player.play(); return@Button }
+                            val now = player.nowMs()
+                            if (taps.isNotEmpty() && now - taps.last() > 2000) taps.clear()
+                            taps.add(now)
+                            if (taps.size > 16) taps.removeAt(0)
+                            yt.tempo = TapTempo.fit(taps)
+                        },
+                        modifier = Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(24.dp)),
+                    ) { Text(if (taps.isEmpty()) "👏 Tap on the beat" else "👏 ${taps.size}", fontSize = 26.sp, fontWeight = FontWeight.Black) }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        when {
+                            t == null -> "Tap at least 8 times so I can feel the beat."
+                            taps.size < 8 -> "Good! Keep tapping… ${t.bpm.toInt()} beats a minute."
+                            else -> "Got it: ${t.bpm.toInt()} beats a minute!"
+                        }, color = Gold,
+                    )
+                    if (dance != null && taps.size >= 8) {
+                        Spacer(Modifier.height(12.dp))
+                        Text("Steps for this song (${dance.uniqueMoves.size})", fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
+                        Text("Guru picked these ${style.label} steps to fit this song's beat. Learn each one, then dance with the video.",
+                            fontSize = 12.sp, color = Color.White.copy(alpha = 0.65f), modifier = Modifier.fillMaxWidth())
+                        dance.uniqueMoves.forEachIndexed { i, m ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
+                                .background(Night.copy(alpha = 0.5f)).clickable { player.pause(); onLearn(m) }
+                                .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("${i + 1}", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(m.name, fontWeight = FontWeight.Bold)
+                                    Text(m.about, fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f), maxLines = 2)
+                                }
+                                Text("Learn ›", color = Lime)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !yt.camera, onClick = { yt.camera = false }, label = { Text("Just dance") })
+                        FilterChip(selected = yt.camera, onClick = { yt.camera = true }, label = { Text("📷 Camera coach") })
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !yt.slow, onClick = { yt.slow = false }, label = { Text("Full speed") })
+                        FilterChip(selected = yt.slow, onClick = { yt.slow = true }, label = { Text("🐢 Slow practice") })
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = { player.pause(); go++ }, enabled = t != null && taps.size >= 8,
+                        modifier = Modifier.fillMaxWidth()) { Text("Make my dance and start", fontSize = 18.sp) }
+                    Spacer(Modifier.height(8.dp))
+                    Text("The song plays in YouTube's player. Guru never downloads or records it.",
+                        fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f), textAlign = TextAlign.Center)
+                }
+            }
+        }
+    }
+}

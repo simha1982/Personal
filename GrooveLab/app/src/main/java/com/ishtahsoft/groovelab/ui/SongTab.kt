@@ -53,7 +53,8 @@ import com.ishtahsoft.groovelab.data.ChartSong
 import com.ishtahsoft.groovelab.data.FreeSong
 import com.ishtahsoft.groovelab.data.FreeSongs
 import com.ishtahsoft.groovelab.data.Progress
-import com.ishtahsoft.groovelab.data.TopSongs
+import com.ishtahsoft.groovelab.data.YouTubePicks
+import com.ishtahsoft.groovelab.data.YtSong
 import com.ishtahsoft.groovelab.data.Usage
 import com.ishtahsoft.groovelab.data.levelFor
 import com.ishtahsoft.groovelab.data.stylesFor
@@ -89,18 +90,13 @@ fun SongTab(
     teacher: Teacher,
     onLearn: (Move) -> Unit,
     onDance: (SongDance, SongInfo, Boolean) -> Unit,
+    onYouTube: (YtSong, DanceStyle) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val styles = remember(progress.country) { stylesFor(progress.country) }
     val style = state.style ?: styles.first()
     val beat = rememberPreviewBeat(100)
-    LaunchedEffect(progress.country) {
-        if (state.chartCountry != progress.country || state.chart == null) {
-            state.chart = TopSongs.load(context, progress.country)
-            state.chartCountry = progress.country
-        }
-    }
 
     fun analyzeSong(getUri: suspend () -> Uri, title: String?, credit: FreeSong?) {
         state.busy = true; state.error = null
@@ -141,7 +137,7 @@ fun SongTab(
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Dance to my song", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("Pick any song saved on your phone. I'll find the beat, make a dance for it and teach you the steps.",
+        Text("Pick a song below. I'll find the beat, make a dance for it and teach you the steps.",
             color = Color.White.copy(alpha = 0.75f))
         Spacer(Modifier.height(12.dp))
 
@@ -153,14 +149,9 @@ fun SongTab(
         }
         Spacer(Modifier.height(12.dp))
 
-        Button(
-            onClick = { picker.launch(arrayOf("audio/*")) },
-            enabled = !state.busy,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) { Text(if (info == null) "🎵 Pick a song from my phone" else "🎵 Pick another song", fontSize = 18.sp) }
         if (info != null && !state.busy) {
             OutlinedButton(onClick = { state.info = null; state.credit = null },
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("🎶 Choose a free song instead") }
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("🎶 Choose another song") }
         }
 
         if (state.busy) {
@@ -172,11 +163,41 @@ fun SongTab(
         }
         state.error?.let { Text(it, color = Pink, modifier = Modifier.padding(top = 8.dp)) }
 
+        val yt = remember(style) { YouTubePicks.forStyle(context, style) }
+        if (info == null && !state.busy && yt.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text("▶️ ${style.label} songs on YouTube", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("Guru's picks. The song plays in YouTube's player and Guru dances with you.", fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.65f))
+            yt.forEach { song ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
+                        .background(Night.copy(alpha = 0.5f))
+                        .clickable {
+                            Usage.event("youtube_pick", mapOf("style" to style.name))
+                            onYouTube(song, style)
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("▶", color = Color(0xFFFF4E45), fontWeight = FontWeight.Black, modifier = Modifier.width(28.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(song.title, fontWeight = FontWeight.Bold, maxLines = 2)
+                        val secs = song.secs
+                        Text("${song.channel} · ${secs / 60}:${"%02d".format(secs % 60)}", fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.6f), maxLines = 1)
+                    }
+                }
+            }
+            Text("YouTube may show its own ads. Grown-ups, you can watch the video first.",
+                fontSize = 11.sp, color = Color.White.copy(alpha = 0.45f), modifier = Modifier.padding(top = 4.dp))
+        }
+
         val free = state.free
         if (info == null && !state.busy) {
             Spacer(Modifier.height(16.dp))
             Text("🎶 Free ${style.label} songs to dance to", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text("No song on your phone? Tap one of these. They're free to use.", fontSize = 13.sp,
+            Text("Free music. Tap one and Guru makes a dance for it.", fontSize = 13.sp,
                 color = Color.White.copy(alpha = 0.65f))
             when {
                 free == null -> Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -207,38 +228,6 @@ fun SongTab(
             }
             Text("Free songs come from Openverse (Creative Commons and public domain music). " +
                 "Groove Guru is made using Openverse but is not endorsed or certified by Openverse.",
-                fontSize = 11.sp, color = Color.White.copy(alpha = 0.45f), modifier = Modifier.padding(top = 4.dp))
-        }
-
-        val chart = state.chart.orEmpty()
-        if (info == null && chart.isNotEmpty() && !state.busy) {
-            Spacer(Modifier.height(16.dp))
-            val place = if (progress.country.isBlank() || progress.country == "Other") "the charts" else progress.country
-            Text("🔥 Popular in $place now", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text("These are in the charts. If you have one saved on your phone, tap it and pick it.", fontSize = 13.sp,
-                color = Color.White.copy(alpha = 0.65f))
-            chart.forEachIndexed { i, song ->
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
-                        .background(if (state.looking == song) Card.copy(alpha = 1f) else Night.copy(alpha = 0.5f))
-                        .clickable {
-                            state.looking = song
-                            Usage.event("chart_song_tap", mapOf("rank" to i + 1))
-                            teacher.say("Great choice! Now find ${song.name} on your phone.")
-                            picker.launch(arrayOf("audio/*"))
-                        }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("${i + 1}", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(song.name, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Text(song.artist, fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f), maxLines = 1)
-                    }
-                    Text("🎵", fontSize = 18.sp)
-                }
-            }
-            Text("Chart: Apple Music Top Songs. Songs marked explicit are hidden. Grown-ups, please check new songs too.",
                 fontSize = 11.sp, color = Color.White.copy(alpha = 0.45f), modifier = Modifier.padding(top = 4.dp))
         }
 
@@ -282,7 +271,12 @@ fun SongTab(
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text("Your song is only played on this phone. It is never uploaded.", fontSize = 12.sp,
+        if (!state.busy) {
+            androidx.compose.material3.TextButton(onClick = { Usage.event("song_pick_open"); picker.launch(arrayOf("audio/*")) }) {
+                Text("Have a song saved on this phone? Use it instead", fontSize = 13.sp, color = Color.White.copy(alpha = 0.6f))
+            }
+        }
+        Text("Songs from your phone stay on your phone. They are never uploaded.", fontSize = 12.sp,
             color = Color.White.copy(alpha = 0.5f))
     }
 }
