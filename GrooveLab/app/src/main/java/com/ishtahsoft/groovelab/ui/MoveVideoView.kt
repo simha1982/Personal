@@ -90,3 +90,23 @@ fun MoveVideoView(
         modifier = modifier.graphicsLayer { scaleX = if (mirror) -1f else 1f },
     )
 }
+
+/**
+ * The teacher for a dance screen: the move's video when there is one (looping AI clip or a filmed one
+ * in step with the beat), otherwise her photos.
+ */
+@Composable
+fun TeacherShow(moveId: String, beat: Float, target: com.ishtahsoft.groovelab.dance.Pose, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val video = remember(moveId) { com.ishtahsoft.groovelab.data.MoveMedia.find(context, moveId) }
+    if (video == null) {
+        TeacherMove(moveId, beat, target, modifier)
+        return
+    }
+    val frames = remember(moveId) { runCatching { com.ishtahsoft.groovelab.dance.Moves.get(moveId).frames.size }.getOrDefault(4) }
+    androidx.compose.foundation.layout.Box(modifier) {
+        androidx.compose.runtime.key(moveId) {
+            MoveVideoView(video, frames * 2, { beat }, video.bpm, null, mirror = false, modifier = Modifier.matchParentSize())
+        }
+    }
+}

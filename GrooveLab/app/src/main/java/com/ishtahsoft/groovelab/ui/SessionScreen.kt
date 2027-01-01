@@ -214,9 +214,9 @@ fun SessionScreen(
                     Modifier.align(Alignment.TopEnd).padding(8.dp).size(width = 110.dp, height = 160.dp)
                         .clip(RoundedCornerShape(16.dp)).background(Night.copy(alpha = 0.8f))
                         .border(2.dp, Pink, RoundedCornerShape(16.dp)),
-                ) { TeacherMove(pos.move?.id ?: routine.steps.first().moveId, beat, target, Modifier.fillMaxSize().padding(6.dp)) }
+                ) { TeacherShow(pos.move?.id ?: routine.steps.first().moveId, beat, target, Modifier.fillMaxSize().padding(6.dp)) }
             } else {
-                TeacherMove(pos.move?.id ?: routine.steps.first().moveId, beat, target, Modifier.fillMaxSize().padding(16.dp))
+                TeacherShow(pos.move?.id ?: routine.steps.first().moveId, beat, target, Modifier.fillMaxSize().padding(16.dp))
             }
 
             // Big count number.

@@ -43,7 +43,10 @@ object MoveMedia {
         }
         // Bundled videos: this country's teacher first (assets/moves/<region>/), then the shared set.
         val style = runCatching { Moves.get(id).style }.getOrNull()
-        for (folder in TeacherPhotos.regions(style).map { "moves/$it" } + "moves") {
+        // Then the Indian teacher's clips, so every country sees a moving teacher until it has its own.
+        val folders = (TeacherPhotos.regions(style) + TeacherPhotos.regions(style).map { if (it.endsWith("-classical")) "in-classical" else "in" })
+            .distinct().map { "moves/$it" } + "moves"
+        for (folder in folders) {
             runCatching {
                 val j = JSONObject(context.assets.open("$folder/$id.json").bufferedReader().readText())
                 context.assets.open("$folder/$id.mp4").close()
