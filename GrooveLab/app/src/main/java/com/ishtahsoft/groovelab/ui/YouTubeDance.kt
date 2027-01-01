@@ -100,7 +100,7 @@ fun YouTubeDanceScreen(yt: YtSession, progress: Progress, teacher: Teacher, onLe
             AndroidView(factory = { (player.view.parent as? android.view.ViewGroup)?.removeView(player.view); player.view }, modifier = Modifier.fillMaxSize())
         }
         err?.let {
-            Text("This video can't play here right now. Please pick another song.", color = Pink,
+            Text("This video can't play here right now (YouTube code $it). Please pick another song.", color = Pink,
                 modifier = Modifier.padding(12.dp))
         }
 

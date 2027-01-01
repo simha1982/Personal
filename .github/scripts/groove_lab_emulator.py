@@ -105,10 +105,23 @@ if tap("Bum Bum Bole"):
     print("YOUTUBE STEPS", "shown" if find("Steps for this song") else "missing")
     if tap("Make my dance and start"):
         time.sleep(2); tap("Start", exact=True); time.sleep(12); shot("youtube-dancing"); check("youtube dance")
+    e = find("YouTube code")
+    if e: print("YOUTUBE ERROR", [ (n.get("text") or "") for n in nodes() if "YouTube code" in (n.get("text") or "")])
     back(); time.sleep(2)
 for _ in range(3):
     if find("My Song", exact=True): break
     back()
+# A second YouTube song from a small channel (label videos may block other apps).
+tap("Kuchipudi"); time.sleep(2)
+if tap("Kuchipudi Instrumental"):
+    time.sleep(15); tap("Tap on the beat"); time.sleep(8); shot("youtube-kuchipudi")
+    print("YOUTUBE KUCHIPUDI", [ (n.get("text") or "") for n in nodes() if "YouTube code" in (n.get("text") or "")] or "plays")
+    back(); time.sleep(2)
+for _ in range(3):
+    if find("My Song", exact=True): break
+    back()
+for _ in range(6): sh("shell", "input", "swipe", "540", "700", "540", "1800", "250"); time.sleep(0.4)
+tap("Bollywood"); time.sleep(2)
 # Free song: the rows sit under the "Free music" line.
 for _ in range(10):
     q = find("Free music")
