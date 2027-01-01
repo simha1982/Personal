@@ -26,6 +26,10 @@ class PoseTracker(context: Context) {
     @Volatile private var pending: Bitmap? = null
     private var lastTs = 0L
     val error = MutableStateFlow<String?>(null)
+    // The camera thread feeds frames while the screen may close the model: never let both happen
+    // at once, or MediaPipe's native code crashes.
+    private val lock = Any()
+    @Volatile private var closed = false
 
     private val landmarker: PoseLandmarker? = runCatching {
         val options = PoseLandmarker.PoseLandmarkerOptions.builder()
@@ -57,6 +61,7 @@ class PoseTracker(context: Context) {
 
     /** CameraX analyzer: turn the frame upright, mirror it like a mirror, and look for a body. */
     fun analyze(proxy: ImageProxy) {
+        if (closed) { proxy.close(); return }
         try {
             val raw = proxy.toBitmap()
             val m = Matrix().apply {
@@ -72,8 +77,11 @@ class PoseTracker(context: Context) {
             var ts = SystemClock.uptimeMillis()
             if (ts <= lastTs) ts = lastTs + 1
             lastTs = ts
-            pending = upright
-            lm.detectAsync(BitmapImageBuilder(upright).build(), ts)
+            synchronized(lock) {
+                if (closed) return
+                pending = upright
+                lm.detectAsync(BitmapImageBuilder(upright).build(), ts)
+            }
         } catch (e: Exception) {
             error.value = e.message
         } finally {
@@ -81,5 +89,11 @@ class PoseTracker(context: Context) {
         }
     }
 
-    fun close() { runCatching { landmarker?.close() } }
+    fun close() {
+        synchronized(lock) {
+            if (closed) return
+            closed = true
+            runCatching { landmarker?.close() }
+        }
+    }
 }
