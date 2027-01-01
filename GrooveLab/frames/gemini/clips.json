@@ -1,0 +1,13 @@
+{
+ "source": "Gemini (Veo) on owner's Google AI Pro, 10.03 s, 720x1280 portrait, small sparkle watermark bottom-right",
+ "note": "bpm/firstBeatMs are rough motion-energy estimates; values at 50 or 150 hit the search range edge and are unreliable",
+ "clips": {
+  "thumka":          {"bytes": 4523094, "secs": 10.03, "bpm": 80,  "firstBeatMs": 550, "quality": "excellent"},
+  "light_bulb":      {"bytes": 4376947, "secs": 10.03, "bpm": 120, "firstBeatMs": 50,  "quality": "weak: does not alternate hands"},
+  "shoulder_shimmy": {"bytes": 4412225, "secs": 10.03, "bpm": 120, "firstBeatMs": 50,  "quality": "good"},
+  "kuchipudi_sway":  {"bytes": 4330208, "secs": 10.03, "bpm": 50,  "firstBeatMs": 900, "quality": "good", "bpmReliable": false},
+  "alarippu_arms":   {"bytes": 3805996, "secs": 10.03, "bpm": 150, "firstBeatMs": 300, "quality": "excellent (Namaskaram)", "bpmReliable": false},
+  "tatkar":          {"bytes": 3950813, "secs": 10.03, "bpm": 120, "firstBeatMs": 50,  "quality": "good"},
+  "tatta_adavu":     {"bytes": 4208900, "secs": 10.03, "bpm": 60,  "firstBeatMs": 550, "quality": "ok: shallow aramandi"}
+ }
+}
