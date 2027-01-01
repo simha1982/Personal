@@ -53,14 +53,14 @@ class YouTubePlayer(context: Context, val videoId: String) {
         return timeSec * 1000 + extra
     }
 
-    private fun js(code: String) = main.post { view.evaluateJavascript(code, null) }
+    private fun js(code: String) { main.post { view.evaluateJavascript(code, null) } }
     fun play() = js("guruPlay()")
     fun pause() = js("guruPause()")
     fun restart() = js("guruRestart()")
     /** YouTube's own speed setting (0.5 to 1), for slow practice. */
     fun speed(rate: Double) = js("guruSpeed($rate)")
 
-    fun release() = main.post { runCatching { view.evaluateJavascript("guruPause()", null); view.destroy() } }
+    fun release() { main.post { runCatching { view.evaluateJavascript("guruPause()", null); view.destroy() } } }
 
     companion object {
         const val ORIGIN = "https://apps.ishtahsoft.com"
@@ -94,8 +94,8 @@ class YouTubeClock(private val player: YouTubePlayer, private val beatMs: Double
         while (t < COUNT_IN * beatMs) t += beatMs
         danceStartMs = t
     }
-    override fun start() = player.restart()
-    override fun stop() = player.pause()
+    override fun start() { player.restart() }
+    override fun stop() { player.pause() }
     override fun beat(): Float =
         if (player.timeSec <= 0.0 && !player.playing) 0f
         else ((player.nowMs() - danceStartMs) / beatMs).toFloat() + COUNT_IN
