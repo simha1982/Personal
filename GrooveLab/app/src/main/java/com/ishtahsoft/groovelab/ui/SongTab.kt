@@ -198,7 +198,7 @@ fun SongTab(
                             .background(Night.copy(alpha = 0.5f)).clickable { onLearn(m) }.padding(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        StickDancer(poseAt(m.frames, beat), Modifier.size(56.dp, 76.dp), showFloor = false)
+                        TeacherMove(m.id, beat, poseAt(m.frames, beat), Modifier.size(56.dp, 76.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text("${i + 1}. ${m.name}", fontWeight = FontWeight.Bold)

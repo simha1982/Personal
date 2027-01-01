@@ -20,6 +20,18 @@ object TeacherPhotos {
         return if (style in CLASSICAL) listOf("$r-classical", r) else listOf(r)
     }
 
+    /** The teacher's photo for a move's key pose: assets/poses/<region>/<moveId>.jpg. */
+    fun pose(context: Context, moveId: String, style: DanceStyle?): Bitmap? {
+        for (r in regions(style)) {
+            val path = "poses/$r/$moveId.jpg"
+            val bmp = cache.getOrPut(path) {
+                runCatching { context.assets.open(path).use { BitmapFactory.decodeStream(it) } }.getOrNull()
+            }
+            if (bmp != null) return bmp
+        }
+        return null
+    }
+
     fun photo(context: Context, style: DanceStyle?): Bitmap? {
         for (r in regions(style)) {
             val path = "teachers/$r.jpg"

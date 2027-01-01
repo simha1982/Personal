@@ -45,7 +45,7 @@ import com.ishtahsoft.groovelab.dance.Pose
 
 /** The AI report after a camera practice: findings, body-part marks, moves, and a side-by-side replay. */
 @Composable
-fun PracticeReportView(report: Report, frames: List<RecFrame>, targetAt: (Float) -> Pose, bpm: Int, aiTips: List<String>?, aiLoading: Boolean, onBack: () -> Unit) {
+fun PracticeReportView(report: Report, frames: List<RecFrame>, targetAt: (Float) -> Pose, moveAt: (Float) -> String?, bpm: Int, aiTips: List<String>?, aiLoading: Boolean, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp)) {
         Text("🤖 Your AI dance report", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -65,7 +65,7 @@ fun PracticeReportView(report: Report, frames: List<RecFrame>, targetAt: (Float)
 
         Spacer(Modifier.height(12.dp))
         Text("Replay: you and ${com.ishtahsoft.groovelab.data.Coach.name}", fontWeight = FontWeight.Bold, color = Cyan)
-        Replay(frames, targetAt, bpm)
+        Replay(frames, targetAt, moveAt, bpm)
 
         Spacer(Modifier.height(12.dp))
         Text("Arms and legs", fontWeight = FontWeight.Bold, color = Cyan)
@@ -99,7 +99,7 @@ fun PracticeReportView(report: Report, frames: List<RecFrame>, targetAt: (Float)
 }
 
 @Composable
-private fun Replay(frames: List<RecFrame>, targetAt: (Float) -> Pose, bpm: Int) {
+private fun Replay(frames: List<RecFrame>, targetAt: (Float) -> Pose, moveAt: (Float) -> String?, bpm: Int) {
     if (frames.isEmpty()) return
     var idx by remember { mutableFloatStateOf(0f) }
     var playing by remember { mutableStateOf(true) }
@@ -126,7 +126,7 @@ private fun Replay(frames: List<RecFrame>, targetAt: (Float) -> Pose, bpm: Int) 
             Text("You", Modifier.align(Alignment.TopStart).padding(8.dp), color = Lime, fontWeight = FontWeight.Bold)
         }
         Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Night)) {
-            StickDancer(targetAt(f.beat), Modifier.fillMaxSize().padding(8.dp))
+            TeacherMove(moveAt(f.beat), f.beat, targetAt(f.beat), Modifier.fillMaxSize().padding(8.dp))
             Text("Teacher", Modifier.align(Alignment.TopStart).padding(8.dp), color = Pink, fontWeight = FontWeight.Bold)
         }
     }

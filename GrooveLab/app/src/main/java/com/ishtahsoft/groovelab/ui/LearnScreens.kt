@@ -164,7 +164,7 @@ private fun MoveCard(move: Move, beat: Float, learned: Boolean, onClick: () -> U
             .padding(12.dp),
     ) {
         Box {
-            StickDancer(poseAt(move.frames, beat), Modifier.fillMaxWidth().height(130.dp))
+            TeacherMove(move.id, beat, poseAt(move.frames, beat), Modifier.fillMaxWidth().height(130.dp))
             if (learned) {
                 Icon(Icons.Filled.Check, "Learned", tint = Night,
                     modifier = Modifier.align(Alignment.TopEnd).clip(CircleShape).background(Lime).padding(2.dp).size(18.dp))
@@ -277,7 +277,7 @@ fun MoveScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                StickDancer(pose, Modifier.fillMaxSize().padding(12.dp))
+                TeacherMove(move.id, if (playing) beat else idleBeat, pose, Modifier.fillMaxSize().padding(12.dp))
             }
             if (showCount) {
                 Text("${countIndex + 1}", fontSize = 44.sp, fontWeight = FontWeight.Black, color = Gold,
@@ -288,7 +288,7 @@ fun MoveScreen(
         if (video != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 FilterChip(selected = useVideo, onClick = { useVideo = true }, label = { Text("📹 Real dancer") })
-                FilterChip(selected = !useVideo, onClick = { useVideo = false }, label = { Text("Cartoon") })
+                FilterChip(selected = !useVideo, onClick = { useVideo = false }, label = { Text("Photo") })
             }
         }
         // Guru's speech bubble.

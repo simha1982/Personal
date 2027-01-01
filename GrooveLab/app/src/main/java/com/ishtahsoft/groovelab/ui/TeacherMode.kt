@@ -236,10 +236,10 @@ fun RecordMoveScreen(move: Move, onDone: () -> Unit) {
                 val video = com.ishtahsoft.groovelab.data.MoveVideo(android.net.Uri.fromFile(file), bpm, startMs, false)
                 val clock = rememberPreviewBeat(bpm)
                 MoveVideoView(video, move.frames.size * 2, { clock }, bpm, null, mirror = false, modifier = Modifier.fillMaxSize())
-                StickDancer(poseAt(move.frames, clock), Modifier.align(Alignment.TopEnd).size(90.dp, 130.dp).padding(6.dp))
+                TeacherMove(move.id, clock, poseAt(move.frames, clock), Modifier.align(Alignment.TopEnd).size(90.dp, 130.dp).padding(6.dp))
             } else {
                 AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
-                StickDancer(poseAt(move.frames, beat - COUNT_IN), Modifier.align(Alignment.TopEnd).size(90.dp, 130.dp)
+                TeacherMove(move.id, beat, poseAt(move.frames, beat - COUNT_IN), Modifier.align(Alignment.TopEnd).size(90.dp, 130.dp)
                     .background(Night.copy(alpha = 0.7f)).padding(6.dp))
                 if (phase == RecPhase.RECORDING) {
                     val label = if (beat < COUNT_IN) "${5 + beat.toInt()}" else "${((beat - COUNT_IN).toInt() % move.frames.size) + 1}"

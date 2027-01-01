@@ -87,7 +87,7 @@ fun DanceTab(progress: Progress, version: Int, onDance: (Routine, Boolean, BeatS
                 Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(Card).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                StickDancer(tl.pose(beat % (tl.totalBeats - 4) + 4), Modifier.size(80.dp, 110.dp), showFloor = false)
+                TeacherMove(tl.at(beat % (tl.totalBeats - 4) + 4).move?.id, beat, tl.pose(beat % (tl.totalBeats - 4) + 4), Modifier.size(80.dp, 110.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(r.name, fontWeight = FontWeight.Bold, fontSize = 18.sp)

@@ -18,6 +18,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ishtahsoft.groovelab.dance.DanceStyle
+import com.ishtahsoft.groovelab.dance.Moves
+import com.ishtahsoft.groovelab.dance.Pose
+import com.ishtahsoft.groovelab.dance.style
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.exp
+import kotlin.math.floor
 import com.ishtahsoft.groovelab.data.Coach
 import com.ishtahsoft.groovelab.data.TeacherPhotos
 
@@ -44,4 +51,26 @@ fun TeacherPortrait(style: DanceStyle?, modifier: Modifier) {
     val bmp = remember(style, Coach.persona.region) { TeacherPhotos.photo(context, style) } ?: return
     Image(bmp.asImageBitmap(), "${Coach.name}, your teacher (AI-made picture)", modifier,
         contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+}
+
+/**
+ * The teacher showing a move: her AI-made photo in the move's key pose, gently bouncing on the beat.
+ * Falls back to the drawn dancer for countries that have no teacher photos yet.
+ */
+@Composable
+fun TeacherMove(moveId: String?, beat: Float, pose: Pose, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val bmp = remember(moveId, Coach.persona.region) {
+        val st = moveId?.let { id -> runCatching { Moves.get(id).style }.getOrNull() }
+        moveId?.let { TeacherPhotos.pose(context, it, st) } ?: TeacherPhotos.photo(context, st)
+    }
+    if (bmp == null) { StickDancer(pose, modifier); return }
+    // A small bounce on each beat so the picture feels alive and shows the rhythm.
+    val phase = beat - floor(beat)
+    val bounce = 1f + 0.035f * exp(-phase * 6f)
+    Image(
+        bmp.asImageBitmap(), contentDescription = "${Coach.name} showing the move (AI-made picture)",
+        contentScale = ContentScale.Fit,
+        modifier = modifier.graphicsLayer { scaleX = bounce; scaleY = bounce; transformOrigin = TransformOrigin(0.5f, 1f) },
+    )
 }
