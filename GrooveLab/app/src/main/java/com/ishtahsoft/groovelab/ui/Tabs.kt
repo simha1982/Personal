@@ -209,6 +209,8 @@ fun AboutTab(
                 "It is kept for 180 days, never shared or sold, and you can turn it off above.\n\n" +
                 "My Song shows popular songs by downloading Apple Music's public Top Songs chart for your " +
                 "country. Only the country code is in that request, nothing about you.\n\n" +
+                "Free songs on My Song are found with Openverse (openverse.org); only the dance style word is sent " +
+                "in the search, nothing about you. The chosen song is downloaded to this phone to find its beat.\n\n" +
                 "The teacher photos are made with AI. They show invented people, not real persons.\n\n" +
                 "The camera practice report is made by the pose AI on this phone; no video is saved or sent. " +
                 "If AI coaching tips are on, the app then sends only the numbers from the report (marks for each " +

@@ -200,3 +200,19 @@ class PerformanceAnalyzerTest {
         assertEquals(null, com.ishtahsoft.groovelab.coach.PerformanceAnalyzer.analyze(emptyList(), { Pose() }, { null }, 100))
     }
 }
+
+class FreeSongsTest {
+    @Test fun keepsOnlyAppSafeLicencesAndKidSafeTitles() {
+        val json = """{"results":[
+            {"id":"a","title":"Sunny Dance","creator":"Asha","license":"by","license_version":"4.0","url":"https://x/a.mp3","filetype":"mp3","duration":180000,"mature":false,"foreign_landing_url":"https://x/a"},
+            {"id":"b","title":"Noncommercial Tune","creator":"B","license":"by-nc","license_version":"3.0","url":"https://x/b.mp3","duration":180000},
+            {"id":"c","title":"Kill the Lights","creator":"C","license":"cc0","url":"https://x/c.mp3","duration":180000},
+            {"id":"d","title":"Tiny Jingle","creator":"D","license":"cc0","url":"https://x/d.mp3","duration":20000},
+            {"id":"e","title":"Grown-up Song","creator":"E","license":"by","url":"https://x/e.mp3","duration":180000,"mature":true},
+            {"id":"f","title":"Folk Joy","creator":"F","license":"cc0","url":"https://x/f.mp3","duration":200000}]}"""
+        val songs = com.ishtahsoft.groovelab.data.FreeSongs.parse(json)
+        assertEquals(listOf("Sunny Dance", "Folk Joy"), songs.map { it.title })
+        assertEquals("CC BY 4.0", songs[0].license)
+        assertEquals("CC0 (public domain)", songs[1].license)
+    }
+}

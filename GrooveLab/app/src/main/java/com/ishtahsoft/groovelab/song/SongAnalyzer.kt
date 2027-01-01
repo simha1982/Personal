@@ -20,10 +20,11 @@ data class SongInfo(val uri: Uri, val title: String, val durationMs: Long, val b
 object SongAnalyzer {
     private const val MAX_SECONDS = 360
 
-    suspend fun analyze(context: Context, uri: Uri): SongInfo = withContext(Dispatchers.Default) {
-        val title = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-            ?.substringBeforeLast('.') ?: "My song"
+    suspend fun analyze(context: Context, uri: Uri, knownTitle: String? = null): SongInfo = withContext(Dispatchers.Default) {
+        val title = knownTitle ?: runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull()?.substringBeforeLast('.') ?: "My song"
 
         val ex = MediaExtractor()
         ex.setDataSource(context, uri, null)

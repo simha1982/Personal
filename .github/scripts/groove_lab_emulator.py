@@ -91,6 +91,19 @@ time.sleep(10); shot("camera-later"); check("camera session 2")
 back(); back(); time.sleep(1)
 
 tap("My Song", exact=True); time.sleep(7); print("CHART", "shown" if find("Popular in") else "missing"); shot("my-song"); check("song tab")
+print("FREE SONGS", "shown" if find("Free ") else "missing", "| list" if find("\u25b6") else "| none")
+if tap("\u25b6", exact=True):
+    for _ in range(12):
+        time.sleep(5)
+        if find("Step 1"): break
+    shot("free-song-analysed")
+    print("FREE SONG ANALYSIS", "ok" if find("Step 1") else "failed")
+    check("free song")
+    if tap("Dance", exact=True):
+        time.sleep(2); tap("Start", exact=True); time.sleep(10); shot("free-song-dancing"); check("free song dance")
+        back(); time.sleep(1)
+    for _ in range(4): sh("shell", "input", "swipe", "540", "700", "540", "1800", "250"); time.sleep(0.5)
+    tap("Choose a free song instead"); time.sleep(2)
 if tap("Pick a song"):
     time.sleep(3)
     # The picker opens on "Recent", which is empty: open the side menu and go to Downloads.

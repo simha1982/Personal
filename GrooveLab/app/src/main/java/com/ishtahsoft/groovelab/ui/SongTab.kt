@@ -50,6 +50,8 @@ import com.ishtahsoft.groovelab.dance.DanceStyle
 import com.ishtahsoft.groovelab.dance.Move
 import com.ishtahsoft.groovelab.dance.poseAt
 import com.ishtahsoft.groovelab.data.ChartSong
+import com.ishtahsoft.groovelab.data.FreeSong
+import com.ishtahsoft.groovelab.data.FreeSongs
 import com.ishtahsoft.groovelab.data.Progress
 import com.ishtahsoft.groovelab.data.TopSongs
 import com.ishtahsoft.groovelab.data.Usage
@@ -70,6 +72,9 @@ class SongState {
     var chart by mutableStateOf<List<ChartSong>?>(null)
     var chartCountry by mutableStateOf("")
     var looking by mutableStateOf<ChartSong?>(null)
+    var free by mutableStateOf<List<FreeSong>?>(null)
+    var freeFor by mutableStateOf<DanceStyle?>(null)
+    var credit by mutableStateOf<FreeSong?>(null)
 }
 
 /**
@@ -97,14 +102,11 @@ fun SongTab(
         }
     }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    fun analyzeSong(getUri: suspend () -> Uri, title: String?, credit: FreeSong?) {
         state.busy = true; state.error = null
-        Usage.event("song_pick")
         teacher.say("Let me listen to your song.")
         scope.launch {
-            runCatching { SongAnalyzer.analyze(context, uri) }
+            runCatching { SongAnalyzer.analyze(context, getUri(), title) }
                 .onSuccess { info ->
                     state.info = info
                     Usage.event("song_ready", mapOf("bpm" to (info.beats.bpm.toInt() / 10 * 10)))
@@ -114,8 +116,23 @@ fun SongTab(
                             "with ${d.uniqueMoves.size} steps. Let's learn them one by one!",
                     )
                 }
-                .onFailure { Usage.event("song_failed"); state.error = "I couldn't read that song. Try another audio file. (${it.message})" }
+                .onFailure { Usage.event("song_failed"); state.error = "I couldn't read that song. Try another one. (${it.message})" }
+            state.credit = if (state.error == null) credit else null
             state.busy = false
+        }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        Usage.event("song_pick")
+        analyzeSong({ uri }, null, null)
+    }
+    LaunchedEffect(style) {
+        if (state.freeFor != style || state.free == null) {
+            state.free = null
+            state.free = FreeSongs.search(style)
+            state.freeFor = style
         }
     }
 
@@ -140,7 +157,11 @@ fun SongTab(
             onClick = { picker.launch(arrayOf("audio/*")) },
             enabled = !state.busy,
             modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) { Text(if (info == null) "🎵 Pick a song" else "🎵 Pick another song", fontSize = 18.sp) }
+        ) { Text(if (info == null) "🎵 Pick a song from my phone" else "🎵 Pick another song", fontSize = 18.sp) }
+        if (info != null && !state.busy) {
+            OutlinedButton(onClick = { state.info = null; state.credit = null },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("🎶 Choose a free song instead") }
+        }
 
         if (state.busy) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -151,12 +172,50 @@ fun SongTab(
         }
         state.error?.let { Text(it, color = Pink, modifier = Modifier.padding(top = 8.dp)) }
 
+        val free = state.free
+        if (info == null && !state.busy) {
+            Spacer(Modifier.height(16.dp))
+            Text("🎶 Free ${style.label} songs to dance to", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("No song on your phone? Tap one of these. They're free to use.", fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.65f))
+            when {
+                free == null -> Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text("Finding songs…")
+                }
+                free.isEmpty() -> Text("I couldn't find free songs right now. Check the internet, or pick a song from your phone.",
+                    color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 6.dp))
+                else -> free.forEach { song ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
+                            .background(Night.copy(alpha = 0.5f))
+                            .clickable {
+                                Usage.event("free_song_pick", mapOf("style" to style.name))
+                                analyzeSong({ FreeSongs.download(context, song) }, song.title, song)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("▶", color = Lime, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(song.title, fontWeight = FontWeight.Bold, maxLines = 1)
+                            val secs = song.durationMs / 1000
+                            Text("${song.creator} · ${secs / 60}:${"%02d".format(secs % 60)}", fontSize = 12.sp,
+                                color = Color.White.copy(alpha = 0.6f), maxLines = 1)
+                        }
+                    }
+                }
+            }
+            Text("Free songs come from Openverse (Creative Commons and public domain music). " +
+                "Groove Guru is made using Openverse but is not endorsed or certified by Openverse.",
+                fontSize = 11.sp, color = Color.White.copy(alpha = 0.45f), modifier = Modifier.padding(top = 4.dp))
+        }
+
         val chart = state.chart.orEmpty()
         if (info == null && chart.isNotEmpty() && !state.busy) {
             Spacer(Modifier.height(16.dp))
             val place = if (progress.country.isBlank() || progress.country == "Other") "the charts" else progress.country
             Text("🔥 Popular in $place now", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text("Tap a song you have saved on your phone, then pick it.", fontSize = 13.sp,
+            Text("These are in the charts. If you have one saved on your phone, tap it and pick it.", fontSize = 13.sp,
                 color = Color.White.copy(alpha = 0.65f))
             chart.forEachIndexed { i, song ->
                 Row(
@@ -190,6 +249,9 @@ fun SongTab(
                 val secs = info.durationMs / 1000
                 Text("${dance.danceBpm.toInt()} BPM · ${secs / 60}:${"%02d".format(secs % 60)} · ${style.label}",
                     color = Gold)
+                state.credit?.let { c ->
+                    Text("Music: ${c.credit}, via Openverse", fontSize = 11.sp, color = Color.White.copy(alpha = 0.6f))
+                }
                 Spacer(Modifier.height(10.dp))
                 Text("Step 1: learn these moves", fontWeight = FontWeight.Bold, color = Cyan)
                 dance.uniqueMoves.forEachIndexed { i, m ->
