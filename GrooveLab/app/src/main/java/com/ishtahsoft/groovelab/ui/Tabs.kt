@@ -178,8 +178,10 @@ fun AboutTab(
         SettingRow("Music", "Play the built-in beats", sound) { sound = it; progress.soundOn = it; onSoundChange(it) }
         SettingRow("${Coach.name}'s voice", "Spoken lessons and feedback", voiceOn, onVoiceChange)
         SettingRow("Share anonymous usage data", "Helps us see which lessons are popular. No names or IDs.", shareUsage, onShareUsageChange)
-        SettingRow("AI coaching tips", "After a camera practice, sends only your scores (no video) to get tips.", aiTips) {
-            aiTips = it; progress.aiTips = it
+        if (progress.age >= 13) {
+            SettingRow("AI coaching tips", "After a camera practice, sends only your scores (no video) to get tips.", aiTips) {
+                aiTips = it; progress.aiTips = it
+            }
         }
         OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
             Text("Change age or country (${progress.age}, ${progress.country})")

@@ -79,8 +79,8 @@ class YouTubePlayer(context: Context, val videoId: String) {
 <script>
 var player;
 function onYouTubeIframeAPIReady(){
-  player=new YT.Player('p',{width:'100%',height:'100%',videoId:'$id',
-    playerVars:{playsinline:1,rel:0,modestbranding:1,origin:'$ORIGIN'},
+  player=new YT.Player('p',{host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',videoId:'$id',
+    playerVars:{playsinline:1,rel:0,autoplay:0,modestbranding:1,origin:'$ORIGIN'},
     events:{onReady:function(){Guru.onReady();},onError:function(e){Guru.onError(e.data);}}});
   setInterval(function(){ if(player&&player.getCurrentTime){
     Guru.time(player.getCurrentTime(), player.getPlayerState());} },100);
