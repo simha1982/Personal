@@ -53,6 +53,8 @@ Clear the app's storage or uninstall the app, and everything above is removed fr
 
 The app is not directed at children under 13.
 
-## Contact
+## Contact and grievance officer
 
-Questions about this policy: write to the support email shown on the app's Play Store page.
+Developer: Ishtah Software Solutions India Pvt Ltd. Email: simha@ishtahsoft.com
+
+Grievance officer: for any question, complaint or grievance about this policy or your data, write to the grievance officer of Ishtah Software Solutions India Pvt Ltd at simha@ishtahsoft.com.
